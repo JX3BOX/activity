@@ -1,28 +1,58 @@
 .p-jx3story {
-    .clip;
+    position: relative;
+    display: block;
     width: 100%;
-    height: calc(100vh - 64px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    // background: url("@{jx3story}web/1/bg.jpg") center/cover no-repeat;
-    .mp4 {
+    height: calc(100vh - var(--jx3story-header-height, @header-height));
+    height: calc(100dvh - var(--jx3story-header-height, @header-height));
+    overflow: hidden;
+    isolation: isolate;
+    background-color: #5f4a35;
+
+    .u-background,
+    .u-video,
+    .u-particles {
+        position: absolute;
+        top: 0;
+        left: 0;
         width: 100%;
         height: 100%;
         object-fit: cover;
+        pointer-events: none;
+    }
+
+    .u-background {
+        z-index: 0;
+    }
+    .u-video {
+        z-index: 1;
+    }
+
+    .u-logo,
+    .u-year {
+        position: absolute;
+        left: 60%;
+        height: auto;
+        transform: translateX(-50%);
     }
     .u-logo {
-        .pa;
-        max-width: 1200px;
-        top:@header-height;
+        bottom: 45%;
+        width: 50%;
+        z-index: 2;
     }
-}
-.p-event {
-    &.isPhone {
-        .u-logo {
-            max-width: 90%;
-            margin: 0;
-            .lt(5%,25%);
-        }
+    .u-year {
+        top: 56%;
+        width: 10.6%;
+        z-index: 3;
+    }
+    .u-particles {
+        z-index: 4;
+    }
+
+    .u-year-text {
+        color: #442329;
+        text-align: center;
+        font: 600 clamp(14px, 1.5vw, 28px) / 1.2 Georgia, serif;
+        letter-spacing: 0.12em;
+        text-shadow: 0 0 4px #fff6e9, 0 0 10px #fff6e9;
     }
 }

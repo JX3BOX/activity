@@ -1,72 +1,46 @@
-<template>
-    <div class="p-jx3story-mini">
-        <img :src="`${cdn}2025/mini/index-logo.png`" />
-        <div class="m-menu">
-            <router-link class="u-menu-item" v-for="item in menu" :key="item.key" :to="item.link">
-                {{ item.name }}
-            </router-link>
-            <div class="u-menu-item">
-                <span @click.stop="show = !show">{{ year }}</span>
-                <ul :class="{ active: show }">
-                    <li v-for="item in years" :key="item" @click="onChange(item)" :class="{ active: year == item }">
-                        {{ item }}
-                    </li>
-                </ul>
-            </div>
-        </div>
-    </div>
-</template>
+<script setup>
+import { computed, inject } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { Refresh } from "@element-plus/icons-vue";
+import { useStorySeason } from "../season";
 
-<script>
-import { __cdn } from "@/utils/config";
-export default {
-    name: "jx3storyMini",
-    inject: ["__imgRoot"],
-    data() {
-        return {
-            cdn: __cdn + "design/event/jx3story/",
-            year: "2025",
-            years: ["2025", "2024"],
-            show: false,
-        };
-    },
-    computed: {
-        menu() {
-            const year = this.year;
-            return [
-                {
-                    name: "活动介绍",
-                    key: "info",
-                    link: { path: "/detail", query: { key: "info", year } },
-                },
-                {
-                    name: "投票赏析",
-                    key: "vote",
-                    link: { path: "/detail", query: { key: "vote", year } },
-                },
-                {
-                    name: "票数统计",
-                    key: "stats",
-                    link: { path: "/detail", query: { key: "stats", year } },
-                },
-            ];
-        },
-    },
-    mounted() {
-        const savedYear = sessionStorage.getItem("YEAR_KEY");
-        if (savedYear && this.years.includes(savedYear)) {
-            this.year = savedYear;
-        }
-    },
-    methods: {
-        onChange(year) {
-            this.year = year;
-            this.show = false;
-            sessionStorage.setItem("YEAR_KEY", year);
-        },
-    },
-};
+const route = useRoute();
+const router = useRouter();
+const imageRoot = inject("__imgRoot");
+const { year, years, isVoting } = useStorySeason();
+const editionNames = { 2026: "二〇二六·菊", 2025: "二〇二五·兰", 2024: "二〇二四·梅" };
+const title = computed(() => imageRoot + year.value + "/phone/" + (year.value === "2026" ? "title.png" : "logo.png"));
+const entries = computed(() => [
+    { key: "info", name: "活动介绍" },
+    { key: "stats", name: isVoting.value ? "投票鉴赏" : "佳作共赏" },
+]);
+
+function nextEdition() {
+    const index = years.indexOf(year.value);
+    const next = years[(index + 1) % years.length];
+    router.replace({ path: "/", query: { ...route.query, year: next } });
+}
 </script>
+
+<template>
+    <main class="p-jx3story-mini" :data-year="year">
+        <img class="u-title" :src="title" alt="茶馆风月录" />
+        <nav class="m-menu" aria-label="茶馆风月录">
+            <router-link
+                v-for="entry in entries"
+                :key="entry.key"
+                :to="{ path: '/detail', query: { ...route.query, key: entry.key, year } }"
+                class="u-menu-item"
+            >
+                {{ entry.name }}
+            </router-link>
+        </nav>
+        <button class="u-edition" type="button" :aria-label="editionNames[year] + '，切换届次'" @click="nextEdition">
+            {{ editionNames[year] }}
+            <Refresh aria-hidden="true" />
+        </button>
+    </main>
+</template>
 
 <style lang="less">
 @import "~@/assets/css/event/jx3story/new/mini.less";

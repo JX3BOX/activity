@@ -15,7 +15,13 @@ body {
 }
 
 .p-event {
-    padding-top: @header-height;
+    --jx3story-header-height: @header-height;
+    padding-top: var(--jx3story-header-height);
+
+    &.isPhone {
+        --jx3story-header-height: 0px;
+        .c-header { display: none; }
+    }
 }
 .p-event-main {
     margin: 0 auto;
@@ -24,4 +30,20 @@ body {
 }
 .p-event-footer {
     background-color: #33383d;
+}
+
+// Each edition supplies a portrait background and two tab states with the same proportions.
+.phone-edition(@year, @ink, @paper) {
+    @assets: "@{design_url}event/jx3story/@{year}/phone/";
+    --phone-bg: url("@{assets}bg.jpg");
+    --phone-tab: url("@{assets}tab.png");
+    --phone-selected-tab: url("@{assets}tab_act.png");
+    --phone-ink: @ink;
+    --phone-card: @paper;
+}
+
+.p-event.isPhone [data-year] {
+    .phone-edition(2026, #705019, rgba(248, 241, 224, .94));
+    &[data-year="2025"] { .phone-edition(2025, #33484d, rgba(235, 243, 246, .95)); }
+    &[data-year="2024"] { .phone-edition(2024, #63424b, rgba(249, 240, 243, .95)); }
 }
