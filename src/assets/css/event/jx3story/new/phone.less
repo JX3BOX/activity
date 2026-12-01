@@ -50,7 +50,14 @@
             border: 1px solid #555;
             box-sizing: border-box;
             background: #f7f1e4;
-            li button { width: 100%; min-height: 36px; border: 0; color: #694529; background: transparent; }
+            li button {
+                width: 100%;
+                min-height: 36px;
+                border: 0;
+                color: #694529;
+                background: transparent;
+                &.active { color: #fff; background: #78563e; }
+            }
         }
     }
     .m-tabs {

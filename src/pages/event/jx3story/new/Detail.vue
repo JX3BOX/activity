@@ -13,7 +13,7 @@ const imageRoot = inject("__imgRoot");
 const route = useRoute();
 const router = useRouter();
 const changeYear = ref(false);
-const yearLabel = computed(() => [...year.value].map((digit) => "〇一二三四五六七八九"[digit] || digit).join(""));
+const editionNames = { 2026: "二〇二六·菊", 2025: "二〇二五·兰", 2024: "二〇二四·梅" };
 const components = { info: Info, vote: Vote, stats: Stats };
 const key = computed(() => {
     const tab = route.query.key;
@@ -64,12 +64,14 @@ function onChange(nextYear) {
                 <router-link :to="homeLink"><img :src="logo" alt="茶馆风月录首页" /></router-link>
                 <div class="m-change-item" :class="{ active: changeYear }" @keydown.esc="changeYear = false">
                     <button class="u-year" type="button" :aria-expanded="changeYear" @click="changeYear = !changeYear">
-                        {{ isPhone ? yearLabel : year }}
+                        {{ isPhone ? editionNames[year] : year }}
                         <Refresh v-if="isPhone" aria-hidden="true" />
                     </button>
                     <ul class="u-ul" v-if="changeYear">
                         <li v-for="item in years" :key="item">
-                            <button type="button" @click="onChange(item)">{{ item }}</button>
+                            <button type="button" :class="{ active: item === year }" @click="onChange(item)">
+                                {{ isPhone ? editionNames[item] : item }}
+                            </button>
                         </li>
                     </ul>
                 </div>

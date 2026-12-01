@@ -112,6 +112,11 @@
 
 .p-event:not(.isPhone) .m-jx3story-main {
     .desktop-edition(2026, "bg.jpg", #704524, #e6bb84);
+    &[data-year="2026"] {
+        --story-tab: url("~@/assets/img/event/jx3story/2026/pc/tab.png");
+        --story-tab-active: url("~@/assets/img/event/jx3story/2026/pc/tab_active.png");
+        --story-tab-hover: url("~@/assets/img/event/jx3story/2026/pc/tab_hover.png");
+    }
     &[data-year="2025"] {
         .desktop-edition(2025, "bg.png", #33484d, #a5b9b6);
         --story-active-tab-ink: #fff3d3;
@@ -132,8 +137,23 @@
         background-size: max(125vw, calc((100vh - var(--jx3story-header-height, @header-height)) * 1.77778)) auto;
         background-position: right center;
 
-        .u-year::after { content: "▾"; margin-left: 0.3em; }
-        .m-change-item.active .u-year { color: var(--story-ink); }
+        .m-change .m-change-item .u-year {
+            white-space: nowrap;
+            padding-right: 0;
+            letter-spacing: 0.12em;
+        }
+        .m-change .m-change-item .u-year::after {
+            content: "";
+            display: inline-block;
+            width: 0;
+            height: 0;
+            margin-left: 0.25em;
+            vertical-align: middle;
+            border-left: 0.32em solid transparent;
+            border-right: 0.32em solid transparent;
+            border-top: 0.3em solid currentColor;
+        }
+        .m-change .m-change-item.active .u-year { color: var(--story-ink); }
         .m-tabs .u-txt::before {
             position: absolute;
             transform: translateX(-115%);
