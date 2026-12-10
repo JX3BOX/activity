@@ -1,4 +1,5 @@
 .p-jx3story {
+    --logo-bottom: 45%;
     position: relative;
     display: block;
     width: 100%;
@@ -35,13 +36,14 @@
         transform: translateX(-50%);
     }
     .u-logo {
-        bottom: 45%;
+        bottom: var(--logo-bottom);
         width: 50%;
         z-index: 2;
     }
     .u-year {
-        top: 56%;
+        top: calc(100% - var(--logo-bottom) + 0.45vw);
         width: 10.6%;
+        aspect-ratio: 406 / 70;
         z-index: 3;
     }
     .u-particles {
@@ -49,10 +51,13 @@
     }
 
     .u-year-text {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-sizing: border-box;
+        padding: 0 0.31vw;
         color: #442329;
-        text-align: center;
-        font: 600 clamp(14px, 1.5vw, 28px) / 1.2 Georgia, serif;
-        letter-spacing: 0.12em;
+        font: 500 1.65vw / 1 Georgia, serif;
         text-shadow: 0 0 4px #fff6e9, 0 0 10px #fff6e9;
     }
 }

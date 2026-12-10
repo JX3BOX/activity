@@ -11,6 +11,19 @@
 </template>
 <script>
 import { getEventAc } from "@/service/event/jx3story";
+
+function prepareContent(html) {
+    if (!html) return "";
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    // Mobile body text is 12px, while headings and decorative elements keep their CMS typography.
+    template.content.querySelectorAll("h1, h2, h3, h4, h5, h6, [aria-hidden='true']").forEach((block) => {
+        block.classList.add("u-story-keep-size");
+        block.querySelectorAll("*").forEach((child) => child.classList.add("u-story-keep-size"));
+    });
+    return template.innerHTML;
+}
+
 export default {
     name: "jx3storyInfo",
     props: {
@@ -44,7 +57,7 @@ export default {
             this.loading = true;
             getEventAc(id)
                 .then((post) => {
-                    this.content = post;
+                    this.content = prepareContent(post);
                 })
                 .finally(() => {
                     this.loading = false;

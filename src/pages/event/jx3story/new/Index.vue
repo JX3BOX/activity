@@ -52,7 +52,9 @@ const home = computed(() => {
         ></video>
         <img class="u-logo" :src="home.logo" alt="茶馆风月录" />
         <img v-if="home.yearImage" class="u-year" :src="home.yearImage" :alt="year" />
-        <span v-else class="u-year u-year-text">· {{ year }} ·</span>
+        <span v-else class="u-year u-year-text">
+            <span v-for="(character, index) in `-${year}-`" :key="index">{{ character }}</span>
+        </span>
         <img v-if="home.particles" class="u-particles" :src="home.particles" alt="" />
     </router-link>
 </template>

@@ -113,6 +113,10 @@
             font-size: 12px;
             line-height: 2;
             overflow-wrap: anywhere;
+            // CMS posts set sizes on both paragraph content and nested inline elements.
+            :not(.u-story-keep-size) {
+                font-size: 12px !important;
+            }
             img, video, iframe { max-width: 100%; }
         }
     }
