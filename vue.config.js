@@ -43,11 +43,17 @@ events.forEach((event) => {
 const devPages =
     process.env.NODE_ENV === "development"
         ? {
+            home: {
+                title: "剑网3魔盒 - 本地离线首页",
+                entry: "src/pages/home/main.js",
+                template: "public/index.html",
+                filename: "index.html",
+            },
             devhome: {
                 title: "JX3BOX - 本地导航测试页",
                 entry: "src/pages/devhome/main.js",
                 template: "public/index.html",
-                filename: "index.html",
+                filename: "devhome/index.html",
             },
         }
         : {};

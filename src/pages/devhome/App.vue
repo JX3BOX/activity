@@ -21,6 +21,8 @@ export default {
     data() {
         return {
             links: [
+                { name: "本地离线首页", path: "/" },
+                { name: "魔盒七周年游乐园", path: "/event/birthday/#/7" },
                 { name: "资料片专题", path: "/topic" },
                 { name: "活动专题", path: "/event" },
                 { name: "体服激活码兑换", path: "/event/redeem/" },
