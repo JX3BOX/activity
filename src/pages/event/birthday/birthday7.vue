@@ -2,14 +2,15 @@
     <!-- 魔盒七周年游乐园：打本梆梆锤 / 矿跑冲冲鸭 / 萌宠连连看 / 美人拼拼图 -->
     <div class="birthday7">
         <div class="backdrop" id="backdrop" aria-hidden="true"></div>
-    <div class="stage" id="stage">
-        <div class="page-bg"></div>
         <div class="title-art" aria-hidden="true">
             <img class="title-img active" data-title="1" :src="asset(`ui/title-game1.png`)" alt="" />
             <img class="title-img" data-title="2" :src="asset(`ui/title-game2.png`)" alt="" />
             <img class="title-img" data-title="3" :src="asset(`ui/title-game3.png`)" alt="" />
             <img class="title-img" data-title="4" :src="asset(`ui/title-game4.png`)" alt="" />
         </div>
+        <button class="close-btn" id="closeBtn" type="button" aria-label="关闭活动">×</button>
+    <div class="stage" id="stage">
+        <div class="page-bg"></div>
 
         <header class="site-header">
             <button class="mobile-back-btn" id="mobileBackBtn" type="button" aria-label="返回">
@@ -23,7 +24,6 @@
             </div>
             <div class="mobile-game-title" id="mobileGameTitle">打本梆梆锤</div>
             <button class="mobile-switch-btn" id="mobileSwitchBtn" type="button">切换游戏</button>
-            <button class="close-btn" id="closeBtn" type="button" aria-label="关闭活动">×</button>
         </header>
 
         <div class="mobile-menu-backdrop" id="mobileMenuBackdrop"></div>
@@ -66,14 +66,6 @@
                     </span>
                 </button>
             </nav>
-            <button class="claim-btn" id="claimBtn" type="button">
-                <img :src="asset(`ui/get.svg`)" alt="一键领取" /><span class="claim-label">一键领取礼物</span>
-            </button>
-        </aside>
-
-        <aside class="rule-card" aria-label="规则说明">
-            <div class="rule-head"><span>✦</span>规则说明</div>
-            <p id="ruleText"></p>
         </aside>
 
         <section class="live-card" id="liveCard" aria-label="七周年小游戏">
@@ -105,8 +97,12 @@
                 <span class="result-kicker" id="resultKicker">周年游乐园</span>
                 <h2 id="resultTitle">完成</h2>
                 <p id="resultDesc"></p>
+                <p class="result-reward" id="resultReward"></p>
                 <div class="result-stats" id="resultStats"></div>
-                <button class="result-btn" id="resultBtn" type="button">再玩一次</button>
+                <div class="result-actions">
+                    <button class="result-btn" id="resultBtn" type="button">再玩一次</button>
+                    <button class="result-btn result-btn--ghost" id="resultNext" type="button">换个游戏</button>
+                </div>
             </div>
         </div>
         <div class="close-overlay" id="closeOverlay" aria-hidden="true">
@@ -129,23 +125,132 @@
             </div>
         </div>
         <div class="mobile-note" id="mobileNote"><span>↻</span> 该设计为 1920 桌面版，建议横屏或使用电脑浏览</div>
-        <div class="mobile-footer-logo" aria-hidden="true"><img :src="asset(`ui/logo.svg`)" alt="" /></div>
         </div>
+
+        <div class="side-user" :class="{ 'is-guest': !loggedIn }">
+            <img class="side-user__avatar" :src="userInfo.avatar" alt="" />
+            <div class="side-user__info">
+                <strong class="side-user__name" :class="{ 'is-link': !loggedIn }" @click="!loggedIn && goLogin()">{{ loggedIn ? userInfo.name : "请登录" }}</strong>
+                <small class="side-user__uid" v-if="loggedIn && userInfo.uid">UID {{ userInfo.uid }}</small>
+            </div>
+            <button v-if="loggedIn" class="side-user__logout" type="button" @click="logout">登出</button>
+        </div>
+
+        <button class="claim-btn" id="claimBtn" type="button">
+            <img :src="asset(`ui/get.svg`)" alt="一键领取" /><span class="claim-label">一键领取礼物</span>
+        </button>
+
+        <aside class="rule-card" aria-label="规则说明">
+            <div class="rule-head"><span>✦</span>规则说明</div>
+            <p id="ruleText"></p>
+        </aside>
+        <div class="mobile-footer-logo" aria-hidden="true"><img :src="asset(`ui/logo.svg`)" alt="" /></div>
         <canvas class="bg-particles" id="bgParticles" aria-hidden="true"></canvas>
     </div>
 </template>
 
 <script>
 import { initGames, destroyGames } from "./birthday7/game.js";
+import User from "@jx3box/jx3box-common/js/user";
 
 const CDN = "https://cdn.jx3box.com/design/event/birthday/2026_7th/";
 
+// 正确按 UTF-8 解码 JWT payload（atob 只按 Latin-1 解，中文会乱码）
+function decodeJwtPayload(token) {
+    try {
+        const part = String(token).split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+        const bin = atob(part);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return JSON.parse(new TextDecoder("utf-8").decode(bytes));
+    } catch (e) {
+        return null;
+    }
+}
+
+// dev-only：本地联调时用 URL 参数一键写入登录态（仅 development 生效）
+// 用法：/event/birthday?game=4&__token=<JWT>&avatar=<头像URL>#/7
+function applyDevLogin() {
+    if (process.env.NODE_ENV !== "development") return;
+    try {
+        const sp = new URLSearchParams(location.search);
+        const tk = sp.get("__token");
+        if (!tk) return;
+        localStorage.setItem("__token", tk);
+        localStorage.setItem("token", tk);
+        localStorage.setItem("logged_in", "true");
+        localStorage.setItem("created_at", String(Date.now()));
+        const p = decodeJwtPayload(tk);
+        if (p) {
+            if (p.uid) localStorage.setItem("uid", String(p.uid));
+            if (p.name) localStorage.setItem("name", p.name);
+            if (p.group) localStorage.setItem("group", String(p.group));
+        }
+        const av = sp.get("avatar");
+        if (av) localStorage.setItem("avatar", av);
+    } catch (e) {}
+}
+
 export default {
     name: "Birthday7",
+    inject: ["__Links"],
+    data() {
+        return {
+            loggedIn: false,
+            userInfo: {
+                name: "",
+                uid: "",
+                avatar: "https://cdn.jx3box.com/image/common/avatar.png",
+            },
+        };
+    },
     methods: {
         asset(src) {
             return CDN + src;
         },
+        refreshUser() {
+            try {
+                const info = User.getInfo() || {};
+                const loggedIn = User.isLogin();
+                let name = info.name || "";
+                let uid = info.uid && String(info.uid) !== "0" ? String(info.uid) : "";
+                const tk = localStorage.getItem("__token") || localStorage.getItem("token") || "";
+                const p = tk ? decodeJwtPayload(tk) : null;
+                if (p) {
+                    if (p.name) name = p.name;
+                    if (p.uid) uid = String(p.uid);
+                }
+                this.loggedIn = loggedIn;
+                this.userInfo = {
+                    name: loggedIn ? name || "魔盒玩家" : "请登录",
+                    uid: loggedIn ? uid : "",
+                    avatar: info.avatar_origin || "https://cdn.jx3box.com/image/common/avatar.png",
+                };
+            } catch (e) {}
+        },
+        logout() {
+            try {
+                ["__token","token","logged_in","created_at","uid","group","name","status","bind_wx","avatar","jx3box_permission","is_teammate"].forEach(function (k) { localStorage.removeItem(k); });
+                sessionStorage.removeItem("__token");
+            } catch (e) {}
+            try {
+                const url = new URL(location.href);
+                url.searchParams.delete("__token");
+                url.searchParams.delete("avatar");
+                location.href = url.toString();
+            } catch (e) {
+                location.reload();
+            }
+        },
+        goLogin() {
+            const links = this.__Links || {};
+            const login = (links.account && links.account.login) || "https://www.jx3box.com/account/login";
+            window.location.href = login + (login.indexOf("?") > -1 ? "&" : "?") + "redirect=" + encodeURIComponent(location.href);
+        },
+    },
+    created() {
+        applyDevLogin();
+        this.refreshUser();
     },
     mounted() {
         initGames();

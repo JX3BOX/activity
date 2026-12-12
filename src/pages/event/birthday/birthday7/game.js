@@ -9,7 +9,20 @@
  * 定时器、监听、AudioContext、RAF 粒子动画全部被清理。
  */
 
+import User from "@jx3box/jx3box-common/js/user";
+
 var CDN = "https://cdn.jx3box.com/design/event/birthday/2026_7th/";
+var FALLBACK_AVATAR = "https://cdn.jx3box.com/image/common/avatar.png";
+
+function getPlayerAvatar() {
+    try {
+        var info = User.getInfo();
+        var src = info && (info.avatar_origin || info.avatar);
+        return src || FALLBACK_AVATAR;
+    } catch (e) {
+        return FALLBACK_AVATAR;
+    }
+}
 
 var activeDestroy = null;
 
@@ -51,6 +64,8 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
   var resultDesc = $("#resultDesc");
   var resultStats = $("#resultStats");
   var resultBtn = $("#resultBtn");
+  var resultReward = $("#resultReward");
+  var resultNext = $("#resultNext");
   var toastEl = $("#toast");
   var backdrop = $("#backdrop");
   var currentGame = 1;
@@ -159,23 +174,41 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     resultStats.style.display = o.stats ? "flex" : "none";
     resultBtn.textContent = o.button || "再玩一次";
     resultAction = o.onAction || null;
+    // 无论胜负，当前游戏奖励自动发放
+    var rewardLabels = {1:"7周年勋章",2:"7周年称号",3:"7周年头像框",4:"7周年主题装扮"};
+    var alreadyClaimed = !!claimedRewards[currentGame];
+    claimedRewards[currentGame] = true;
+    renderRewards();
+    if(resultReward){
+      if(alreadyClaimed){
+        // 已经领取过：结算弹窗不再展示奖励文案
+        resultReward.textContent = "";
+        resultReward.style.display = "none";
+      }else{
+        resultReward.textContent = o.rewardText || ("🎁 七周年奖励「" + (rewardLabels[currentGame] || "主题奖励") + "」已发放到你的魔盒账号");
+        resultReward.style.display = "";
+      }
+    }
     resultOverlay.classList.add("show");
     resultOverlay.setAttribute("aria-hidden", "false");
     tone(o.fail ? 220 : 720, .1, "sine", .02);
     if(!o.fail) confettiBurst();
     setTimeout(function(){ resultBtn.focus(); }, 80);
-    if(!o.fail){
-      var wonGame = currentGame;
-      setTimeout(function(){
-        if(!claimedRewards[wonGame]) openClaim([wonGame]);
-      }, 650);
-    }
   }
   resultBtn.addEventListener("click", function(){
     var action = resultAction;
     hideResult();
     if(action) action();
   });
+  if(resultNext){
+    resultNext.addEventListener("click", function(){
+      hideResult();
+      // 换个游戏：移动端打开抽屉菜单，桌面端侧栏常驻可直接选
+      if(document.body.classList.contains("is-mobile")){
+        document.body.classList.add("mobile-menu-open");
+      }
+    });
+  }
   var mobileInitialized = false;
   function isMobileViewport(){
     var vals=[];
@@ -185,10 +218,26 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     if(window.innerWidth) vals.push(window.innerWidth);
     return Math.min.apply(null, vals) <= 1024;
   }
+  // 移动端把「一键领取」收进切换游戏抽屉；桌面端放回 stage 之后（视口固定）
+  function placeClaimBtn(){
+    var btn = document.getElementById("claimBtn");
+    if(!btn) return;
+    var sidebar = document.querySelector(".sidebar");
+    var root = document.querySelector(".birthday7");
+    if(!sidebar || !root) return;
+    if(document.body.classList.contains("is-mobile")){
+      if(btn.parentNode !== sidebar) sidebar.appendChild(btn);
+    }else if(btn.parentNode === sidebar){
+      var rc = root.querySelector(".rule-card");
+      if(rc) root.insertBefore(btn, rc);
+      else root.appendChild(btn);
+    }
+  }
   function applyResponsive(){
     var wasMobile=document.body.classList.contains("is-mobile");
     var isMobile=isMobileViewport();
     document.body.classList.toggle("is-mobile", isMobile);
+    placeClaimBtn();
     if(!mobileInitialized){ mobileInitialized=true; return; }
     if(wasMobile!==isMobile && typeof currentGame !== "undefined" && currentGame){
       setTimeout(function(){ renderRewards(); switchGame(currentGame, true, true); },0);
@@ -200,12 +249,30 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       stage.style.left = "0";
       stage.style.transform = "none";
       stage.style.transformOrigin = "top left";
+      document.documentElement.style.setProperty("--stage-scale", "1");
+      document.documentElement.style.setProperty("--center-shift", "0px");
       return;
     }
     var s = Math.min(window.innerWidth / 1920, window.innerHeight / 965);
     stage.style.left = "0";
     stage.style.transformOrigin = "left center";
     stage.style.transform = "translate(0,-50%) scale(" + s + ")";
+    document.documentElement.style.setProperty("--stage-scale", String(s));
+    document.documentElement.style.setProperty("--center-shift", (window.innerWidth / (2 * s) - 960) + "px");
+    clampPile();
+  }
+  // 碎片堆不与右下规则卡重叠：按规则卡顶部限制，必要时上移（仅桌面）
+  function clampPile(){
+    if(document.body.classList.contains("is-mobile")) return;
+    var pileEl = document.querySelector(".puzzle-pile");
+    var rcEl = document.querySelector(".rule-card");
+    if(!pileEl || !rcEl) return;
+    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 965) || 1;
+    var rcTop = rcEl.getBoundingClientRect().top;
+    var gap = 16;
+    // 碎片堆底部始终停在规则卡上方 gap 处
+    var topPx = Math.max(0, rcTop - gap - 325 * s);
+    pileEl.style.top = topPx + "px";
   }
   window.addEventListener("resize", fitStage);
   window.addEventListener("orientationchange", fitStage);
@@ -472,11 +539,28 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       progressText.textContent = cur + "/10";
       progressFill.style.width = (Math.max(0, Math.min(1, cur/10)) * 100) + "%";
     }
+    function failBonk(){
+      if(state !== "playing") return;
+      state = "lost";
+      clearTimers();
+      setTimeout(function(){
+        showResult({
+          kicker:"Challenge Failed",
+          title:"试炼失败…",
+          desc:"分数跌到 " + score + " 分，没能通过试炼。",
+          button:"再试一次",
+          fail:true,
+          rewardText:"🎁虽然这次试炼失利，但七周年奖励「7周年勋章」盒子娘还是会送给你地啦！~",
+          onAction:restartCurrent
+        });
+      }, 520);
+    }
     for(var i=0;i<12;i++){
       var b = document.createElement("button");
       b.type = "button";
       b.className = "bonk-cell";
-      b.innerHTML = '<span class="bonk-meter"><i></i></span><img class="bonk-npc" alt=""><img class="bonk-cover" src="" + CDN + "cover.svg" alt=""><span class="bonk-hit-flash"></span><span class="bonk-tag"></span>';
+      // 素材层次（自下而上）：格子奶油底 → NPC → 洞口椭圆（压在 NPC 腿上）→ 读条/名牌
+      b.innerHTML = '<span class="bonk-hole" aria-hidden="true"></span><span class="bonk-meter"><i></i></span><img class="bonk-npc" alt=""><span class="bonk-hit-flash"></span><span class="bonk-tag"></span>';
       var data = {el:b, status:"idle", type:null, timer:null, meter:b.querySelector(".bonk-meter"), tag:b.querySelector(".bonk-tag"), npc:b.querySelector(".bonk-npc")};
       b.addEventListener("click", function(d){ return function(){ clickCell(d); }; }(data));
       grid.appendChild(b);
@@ -494,7 +578,8 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       var type = types[key];
       cell.status = "charging";
       cell.type = key;
-      cell.el.className = "bonk-cell charging";
+      // 带上阵营 class：读条胶囊按阵营换色（设计稿里不同 NPC 读条色不同）
+      cell.el.className = "bonk-cell charging " + type.cls;
       cell.npc.src = pickNpc(key);
       cell.tag.className = "bonk-tag " + type.cls;
       cell.tag.textContent = type.label;
@@ -540,6 +625,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       setTimeout(function(){ if(f.parentNode) f.remove(); }, 900);
       toast(message || "打早了！扣 1 分");
       tone(170,.12,"triangle",.03);
+      if(score <= -10){ failBonk(); }
     }
     function cancelCharge(cell){
       if(cell.status !== "charging") return;
@@ -586,13 +672,13 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
             kicker:"Dungeon Clear",
             title:"梆梆通关！",
             desc:"你拿到了 " + score + " 分，成功从试炼场毕业。",
-            stats:'<div><span>SCORE</span><strong>' + score + '</strong></div><div><span>TARGET</span><strong>10</strong></div>',
             button:"再敲一次",
             onAction:restartCurrent
           });
         }, 520);
         return;
       }
+      if(score <= -10){ failBonk(); return; }
       later(function(){
         if(cell.status === "hit"){
           cell.status = "idle";
@@ -640,6 +726,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
      game 2 · 矿跑冲冲鸭
   ============================================================ */
   function createMine(){
+    var playerAvatar = getPlayerAvatar();
     var wrap = document.createElement("div");
     wrap.className = "map-game";
     wrap.innerHTML =
@@ -661,7 +748,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
         '<div class="mine-flash" id="mineFlash"></div>' +
         '<div class="dash-hint">WASD / 摇杆移动 · Shift 加速</div>' +
         '<div class="goal-warning" id="mineGoalWarning" aria-hidden="true"><div class="goal-warning-card"><span class="gw-kicker">商路未通</span><h3>本次任务尚未完成，商路尚不通畅</h3><p id="mineGoalMissing"></p><button type="button" id="mineGoalContinue">继续跑商</button></div></div>' +
-        '<button class="runner" id="mineRunner" type="button" aria-label="拖动鸭鸭跑商，途中收集物资并躲避绿林"><img src="" + CDN + "player-avatar.jpg" alt=""><svg class="boost-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="boost-track" cx="50" cy="50" r="46"/><circle class="boost-progress" cx="50" cy="50" r="46"/></svg></button>' +
+        '<button class="runner" id="mineRunner" type="button" aria-label="拖动鸭鸭跑商，途中收集物资并躲避绿林"><img src="' + playerAvatar + '" alt=""><svg class="boost-ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="boost-track" cx="50" cy="50" r="46"/><circle class="boost-progress" cx="50" cy="50" r="46"/></svg></button>' +
         '<div class="mine-touch-controls" id="mineTouchControls"><div class="mine-stick" id="mineStick"><i class="mine-stick-knob" id="mineStickKnob"></i></div><button class="mine-boost-btn" id="mineBoostBtn" type="button" aria-label="加速" title="加速"><svg class="mine-boost-icon" viewBox="0 0 1024 1024" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M528.032 226.7648l0.0832-0.0768c105.5232-105.536 252.2688-143.0656 382.72-111.2 31.872 130.4576-5.664 277.1968-111.1936 382.7264-1.4592 1.4592-2.9248 2.9056-4.4032 4.3392l-58.0352 58.0416 47.9808 84.768a76.8 76.8 0 0 1-3.7888 81.6832l-126.272 181.5488c-24.2112 34.816-72.0768 43.4112-106.8992 19.2a76.8 76.8 0 0 1-3.712-2.7584l0.3264-0.4096a41.6192 41.6192 0 0 1-14.8544-54.4768 34.624 34.624 0 0 0-0.0896-0.0384c24.9984-42.6752 28.0128-98.496 11.0464-155.456-61.984 13.824-129.4848-3.392-177.7152-51.616-48.2176-48.2176-65.4272-115.6992-51.6288-177.6704-56.928-16.9472-112.7232-13.9264-155.3792 11.0592a35.2384 35.2384 0 0 0-0.0384-0.0896 41.6192 41.6192 0 0 1-54.4768-14.848l-0.3584 0.2816c-23.4112-30.1312-21.28-73.6832 6.4-101.3632a76.8 76.8 0 0 1 10.4576-8.7488l181.6512-126.336a76.8 76.8 0 0 1 81.5232-3.8784l84.4032 47.5136 60.3648-60.3648c0.6208-0.6272 1.2544-1.2352 1.888-1.8304z m-261.504 378.8608c17.8752 45.9968 37.2864 79.4624 58.2272 100.4032 20.512 20.512 52.096 38.6112 94.7584 54.2912a19.2 19.2 0 0 1 4.896 33.3824l-72.8576 54.6368a19.2 19.2 0 0 1-30.1888-19.8336l3.1808-13.2736a19.2 19.2 0 0 0-27.8784-21.3248l-64.2624 35.1232a19.2 19.2 0 0 1-26.0544-26.048l37.4784-68.5824a19.2 19.2 0 0 0-19.5648-28.2176l-32.3264 4.6272a19.2 19.2 0 0 1-18.08-30.528l59.4112-79.2192a19.2 19.2 0 0 1 33.2544 4.5632zM621.2032 405.12c29.9904 29.9968 78.6176 29.9968 108.608 0 29.9968-29.984 29.9968-78.6112 0-108.608-29.9904-29.9904-78.6176-29.9904-108.608 0-29.9904 29.9968-29.9904 78.624 0 108.608z"/></svg></button></div>' +
         '<div class="ambush-layer" id="mineAmbush"><div class="ambush-card" id="mineAmbushCard"><span class="ambush-kicker">Robbery!</span><h3 id="mineAmbushTitle">遭遇绿林！</h3><p id="mineAmbushDesc">5 秒内击退这队绿林，每名需要命中 2 次。</p><div class="ambush-bandits" id="mineBandits"></div><div class="ambush-time"><span>剩余</span><div class="bar"><i id="mineTimeBar"></i></div><strong id="mineTime">5.0s</strong></div></div></div>' +
       '</div>';
@@ -843,7 +930,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     function afterimage(x,y){
       var g=document.createElement("div"); g.className="runner-ghost";
       g.style.left=(x/SVGW*100)+"%"; g.style.top=(y/SVGH*100)+"%";
-      g.innerHTML='<img src="" + CDN + "player-avatar.jpg" alt="">';
+      g.innerHTML='<img src="' + playerAvatar + '" alt="">';
       wrap.querySelector(".map-canvas").appendChild(g);
       setTimeout(function(){ if(g.parentNode) g.remove(); },300);
     }
@@ -970,7 +1057,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
         var sg=document.createElementNS("http://www.w3.org/2000/svg","g");
         sg.setAttribute("class","supply-token");
         sg.setAttribute("transform","translate("+sx.toFixed(1)+" "+sy.toFixed(1)+")");
-        sg.innerHTML='<ellipse cx="0" cy="12" rx="18" ry="6" fill="rgba(86,42,20,.22)"/><image href="" + CDN + "chest.svg" x="-18" y="-21" width="36" height="36"/>';
+        sg.innerHTML='<ellipse cx="0" cy="12" rx="18" ry="6" fill="rgba(86,42,20,.22)"/><image href="' + CDN + 'chest.svg" x="-18" y="-21" width="36" height="36"/>';
         supplyGroup.appendChild(sg);
         supplies.push({x:sx,y:sy,el:sg,got:false});
       }
@@ -1031,7 +1118,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
         var avatar=role.avatars[Math.floor(Math.random()*role.avatars.length)];
         var btn=document.createElement("button"); btn.type="button"; btn.className="bandit-btn"; btn.dataset.i=String(i);
         btn.dataset.name=role.name;
-        btn.innerHTML='<img src="" + CDN + "bandit-avatar'+avatar+'.png" alt="" draggable="false"><span class="bandit-hp"><i></i><i></i></span>';
+        btn.innerHTML='<img src="' + CDN + 'bandit-avatar'+avatar+'.png" alt="" draggable="false"><span class="bandit-hp"><i></i><i></i></span>';
         (function(index,b){ b.addEventListener("click",function(ev){ev.preventDefault();ev.stopPropagation();hitBandit(index);}); })(i,btn);
         banditsEl.appendChild(btn); targets.push({el:btn,hp:2});
       }
@@ -1081,7 +1168,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       if(ambushTimer) clearInterval(ambushTimer); ambushTimer=null; state="failed";
       ambush.classList.remove("show"); ambush.setAttribute("aria-hidden","true");
       unlockAmbushScroll();
-      showResult({kicker:"Ambush Failed",title:"这趟镖丢了…",desc:"5 秒内没能击退绿林，这趟商道失败了。",stats:'<div><span>据点</span><strong>'+reached+'/5</strong></div><div><span>SUPPLIES</span><strong>'+supplyGot+'/3</strong></div>',button:"再跑一次",fail:true,onAction:restartCurrent});
+      showResult({kicker:"Ambush Failed",title:"这趟镖丢了…",desc:"5 秒内没能击退绿林，这趟商道失败了。",stats:'<div><span>据点</span><strong>'+reached+'/5</strong></div><div><span>散落货物</span><strong>'+supplyGot+'/3</strong></div>',button:"再跑一次",fail:true,rewardText:"🎁虽然这次跑商失利，但七周年奖励「7周年称号」盒子娘还是会送给你的啦！~",onAction:restartCurrent});
     }
     function stopAmbush(){ if(ambushTimer) clearInterval(ambushTimer); ambushTimer=null; unlockAmbushScroll(); }
     function syncBoostHeld(){
@@ -1538,7 +1625,8 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       wrap.appendChild(pile);
       gameStage.classList.add("mobile-puzzle-stage");
     }else{
-      stage.appendChild(pile);
+      var puzzleRoot = document.querySelector(".birthday7") || document.body;
+      puzzleRoot.appendChild(pile);
     }
     var remain = pile.querySelector("#puzzleRemain");
     var ROWS=3, COLS=4, TOTAL=12;
@@ -1565,8 +1653,11 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
         var mc=id%3, mr=Math.floor(id/3);
         var mjx=randomize?(Math.random()*8-4):0;
         var mjy=randomize?(Math.random()*4-2):0;
+        var gridW=2*74+150;
+        var pileW=pile.clientWidth||(wrap&&wrap.clientWidth)||0;
+        var baseX=pileW>gridW?Math.round((pileW-gridW)/2):10;
         return {
-          x: 10 + mc*74 + mjx,
+          x: baseX + mc*74 + mjx,
           y: 5 + mr*42 + mjy,
           rot: randomize ? (Math.random()*5-2.5) : rots[id]
         };
@@ -1594,7 +1685,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
         var p=posFor(id), spot=pileSpot(slot,true);
         var b=document.createElement("button");
         b.type="button"; b.className="puzzle-piece"; b.dataset.id=id;
-        b.style.backgroundImage='url("" + CDN + "puzzle-pieces/puzzle-'+id+'.jpg")';
+        b.style.backgroundImage='url("' + CDN + 'puzzle-pieces/puzzle-'+id+'.jpg")';
         b.style.left=spot.x+"px"; b.style.top=spot.y+"px";
         b.style.setProperty("--px", spot.x+"px"); b.style.setProperty("--py", spot.y+"px");
         b.style.setProperty("--rot", spot.rot.toFixed(1)+"deg");
@@ -1650,7 +1741,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       g.className="drag-ghost";
       g.style.width=rect.width+"px";g.style.height=rect.height+"px";
       g.style.left=drag.x+"px";g.style.top=drag.y+"px";
-      g.style.backgroundImage='url("" + CDN + "puzzle-pieces/puzzle-'+piece.id+'.jpg")';
+      g.style.backgroundImage='url("' + CDN + 'puzzle-pieces/puzzle-'+piece.id+'.jpg")';
       piece.el.classList.add("picked");
       document.body.appendChild(g);
       drag.ghost=g;
@@ -1699,7 +1790,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       if(piece.id===slot.id){
         piece.taken=true; piece.el.classList.add("taken");
         slot.filled=true; slot.el.classList.add("filled","just-placed");
-        slot.el.style.backgroundImage='url("" + CDN + "puzzle-pieces/puzzle-'+piece.id+'.jpg")';
+        slot.el.style.backgroundImage='url("' + CDN + 'puzzle-pieces/puzzle-'+piece.id+'.jpg")';
         slot.el.disabled=true;
         if(selected===piece) selected=null;
         placed+=1;
@@ -1765,6 +1856,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       setProgress(0,TOTAL);
       buildBoard();
       buildPile();
+      clampPile();
       remain.textContent=String(TOTAL);
       setActions([
         {label:"提示", icon:"hint", onClick:hint},

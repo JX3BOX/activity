@@ -74,30 +74,74 @@ button:focus-visible{outline:3px solid rgba(132,102,224,.7);outline-offset:3px;}
 .result-btn:hover{filter:brightness(1.04);}
 
 /* ---------------- game 1 · 打本梆梆锤 ---------------- */
-.bonk-grid{width:100%;height:100%;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);gap:6px;padding:6px;background:#fffdf8;}
-.bonk-cell{position:relative;border-radius:13px;background-color:#fbf5e9;background-size:100% 100%;background-position:center;overflow:visible;isolation:isolate;transition:filter .18s,transform .15s;}
-.bonk-cell:hover{filter:brightness(1.02);}
+/* 格子按设计稿「分类 1」重做。素材自下而上分五层：
+   ① .bonk-cell   奶油底：上冷白 → 下暖奶油，圆角裁切
+   ② .bonk-hole   洞口椭圆：顶部淡出 → 底部紫灰，在角色【下面】
+   ③ .bonk-npc    NPC 立绘，站在洞口里，脚底贴住洞口底边
+   ④ 地面(::after) 洞口前沿的奶油地面，带椭圆缺口，压住 NPC 落到洞底以下的部分
+   ⑤ .bonk-meter / .bonk-tag  读条胶囊、阵营名牌
+*/
+.bonk-grid{width:100%;height:100%;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);gap:20px;padding:0;background:#f7f7fc;}
+.bonk-cell{position:relative;border:0;border-radius:12px;overflow:hidden;isolation:isolate;background:linear-gradient(180deg,#f8f5f5 0%,#f8f4ee 46%,#faf3e8 100%);box-shadow:none;transition:filter .18s,transform .15s,background .25s;}
+.bonk-cell:hover{filter:brightness(1.015);}
+
+/* ② 洞口：上淡出下紫灰的椭圆，位于角色下方 */
+.bonk-hole{position:absolute;z-index:1;left:13.2%;right:13.2%;bottom:11%;height:27%;border-radius:50%;pointer-events:none;background:linear-gradient(180deg,rgba(248,243,236,0) 0%,rgba(244,233,223,.36) 16%,rgba(236,214,211,.68) 34%,rgba(223,199,203,.88) 52%,rgba(203,178,193,.96) 72%,rgba(180,151,184,1) 90%,#ac90b6 100%);}
+/* ④ 洞口前沿的奶油地面：压住 NPC 落到洞底以下的部分（高度 = 洞底偏移 + 洞半径） */
+.bonk-cell::after{content:"";position:absolute;z-index:3;left:0;right:0;bottom:0;height:24.5%;pointer-events:none;background:linear-gradient(180deg,#f9f4ec 0%,#faf3e8 65%);-webkit-mask-image:radial-gradient(ellipse 36.8% 55.1% at 50% 0%,transparent 0 99%,#000 100%);mask-image:radial-gradient(ellipse 36.8% 55.1% at 50% 0%,transparent 0 99%,#000 100%);}
+
+/* ③ NPC：站在洞口里，脚底贴住洞底，被地面层裁掉落在洞下的部分 */
+.bonk-npc{position:absolute;z-index:2;left:50%;bottom:8%;width:86%;height:84%;object-fit:contain;object-position:center bottom;opacity:0;transform:translate(-50%,42%) scale(.78);transform-origin:50% 100%;pointer-events:none;filter:drop-shadow(0 7px 7px rgba(92,64,92,.16));transition:opacity .14s,transform .18s;}
+.bonk-cell.charging .bonk-npc{opacity:1;transform:translate(-50%,42%) scale(.86);animation:bonkPeek 1.15s ease-in-out infinite;}
+.bonk-cell.active .bonk-npc{opacity:1;transform:translate(-50%,0) scale(1);animation:bonkPop .62s cubic-bezier(.2,1.5,.35,1) both;}
+.bonk-cell.hit .bonk-npc{opacity:1;animation:bonkHit .62s cubic-bezier(.2,.8,.3,1) forwards;}
+.bonk-cell.canceled .bonk-npc{opacity:0;transform:translate(-50%,58%) scale(.82);}
+.bonk-cell.escaping .bonk-npc{opacity:1;animation:bonkEscape .36s cubic-bezier(.4,0,.7,.5) forwards;}
+.bonk-cell.escaping .bonk-tag{opacity:0;}
+@keyframes bonkPeek{0%,100%{transform:translate(-50%,42%) scale(.86) rotate(-1deg)}50%{transform:translate(-50%,37%) scale(.88) rotate(1deg)}}
+@keyframes bonkPop{0%{transform:translate(-50%,42%) scale(.86)}40%{transform:translate(-50%,-6%) scale(1.06,.95)}66%{transform:translate(-50%,2%) scale(.97,1.03)}100%{transform:translate(-50%,0) scale(1)}}
+@keyframes bonkHit{
+  0%{transform:translate(-50%,0) scale(1)}
+  16%{transform:translate(-50%,-8%) scale(1.24,.72) rotate(-6deg);filter:brightness(1.32) saturate(1.25)}
+  34%{transform:translate(-50%,-2%) scale(.8,1.2) rotate(5deg);filter:brightness(1.14)}
+  55%{transform:translate(-50%,2%) scale(1.08,.92) rotate(-2deg)}
+  76%{transform:translate(-50%,16%) scale(.94,1.04) rotate(3deg)}
+  100%{transform:translate(-50%,72%) scale(.72) rotate(10deg);opacity:0}
+}
+@keyframes bonkEscape{0%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,58%) scale(.78)}}
+
+/* ④ 读条胶囊 */
+.bonk-meter{position:absolute;z-index:5;left:18%;right:18%;top:30%;height:8px;border-radius:99px;background:#e9e8f1;opacity:0;transition:opacity .14s;pointer-events:none;overflow:hidden;}
+.bonk-meter i{display:block;width:100%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#fbe6a8,#f8d089);transform:scaleX(0);transform-origin:left center;}
 .bonk-cell.charging .bonk-meter{opacity:1;}
-.bonk-cell.active.villain{filter:drop-shadow(0 0 14px rgba(224,110,132,.55));}
-.bonk-cell.active.friendly{filter:drop-shadow(0 0 14px rgba(90,196,145,.5));}
-.bonk-cell.active.planner{filter:drop-shadow(0 0 15px rgba(240,190,83,.65));}
-.bonk-cell.hit{transform:scale(.97);background:linear-gradient(180deg,#ffeceb,#ffdfe0);box-shadow:0 0 0 4px rgba(255,74,101,.35),0 0 24px rgba(255,98,113,.45);animation:cellHitFlash .34s ease-out;}
-@keyframes cellHitFlash{0%{filter:brightness(1.25)}100%{filter:brightness(1)}}
-.bonk-meter{position:absolute;z-index:5;left:17%;right:17%;top:10%;height:8px;border-radius:99px;background:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.95);box-shadow:0 2px 5px rgba(83,52,41,.12);opacity:0;transition:opacity .14s;pointer-events:none;overflow:hidden;}
-.bonk-meter i{display:block;width:100%;height:100%;transform:scaleX(0);transform-origin:left center;background:linear-gradient(90deg,#f5c65b,#ed9c67);border-radius:inherit;}
-.bonk-cell.charging .bonk-meter i{animation:bonkCharge 3s linear forwards;}
-.bonk-meter-label{position:absolute;z-index:6;left:16%;top:5%;font-family:"Baloo 2",sans-serif;font-size:9px;font-weight:800;color:#a47a51;opacity:0;pointer-events:none;transition:opacity .14s;}
-.bonk-cell.charging .bonk-meter-label{opacity:1;}
+.bonk-cell.charging .bonk-meter i{animation:bonkCharge .5s linear forwards;}
 @keyframes bonkCharge{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.bonk-tag{position:absolute;z-index:6;left:50%;top:3%;transform:translate(-50%,-5px) scale(.88);padding:4px 10px;border-radius:999px;font-size:11px;font-weight:900;letter-spacing:.08em;color:#fff;border:2px solid rgba(255,255,255,.92);box-shadow:0 4px 9px -5px rgba(57,32,50,.6);opacity:0;pointer-events:none;transition:opacity .16s,transform .18s;white-space:nowrap;}
+.bonk-cell.villain .bonk-meter i{background:linear-gradient(90deg,#fbc8a6,#f9838f);}
+.bonk-cell.friendly .bonk-meter i{background:linear-gradient(90deg,#fbe9a6,#f6cf7d);}
+.bonk-cell.planner .bonk-meter i{background:linear-gradient(90deg,#fbdd8b,#f2a95c);}
+
+/* ⑤ 阵营名牌 */
+.bonk-tag{position:absolute;z-index:6;left:50%;top:5%;transform:translate(-50%,-6px) scale(.9);padding:2px 9px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.06em;color:#fff;opacity:0;pointer-events:none;white-space:nowrap;box-shadow:0 6px 14px -7px rgba(72,46,84,.62);transition:opacity .16s,transform .18s;}
+.bonk-cell.charging .bonk-tag,
 .bonk-cell.active .bonk-tag{opacity:1;transform:translate(-50%,0) scale(1);}
-.bonk-tag.villain{background:linear-gradient(135deg,#ef8d9d,#d0556d);}
-.bonk-tag.friendly{background:linear-gradient(135deg,#87d7ad,#4aa678);}
-.bonk-tag.planner{background:linear-gradient(135deg,#f6d26e,#dfa43a);color:#674612;}
+.bonk-cell.hit .bonk-tag{opacity:0;}
+.bonk-tag.villain{background:linear-gradient(135deg,#f0a0a8,#d9647a);}
+.bonk-tag.friendly{background:linear-gradient(135deg,#8fd6b3,#4fae80);}
+.bonk-tag.planner{background:linear-gradient(135deg,#f7d582,#e0a63c);color:#6a4712;}
+
+/* 打击反馈 */
+.bonk-hit-flash{position:absolute;z-index:8;inset:0;border-radius:12px;background:radial-gradient(circle at 50% 46%,rgba(255,86,104,.5),rgba(255,120,130,.16) 44%,transparent 72%);opacity:0;pointer-events:none;}
+.bonk-cell.hit .bonk-hit-flash{animation:bonkFlash .34s ease-out;}
+@keyframes bonkFlash{0%{opacity:.95}100%{opacity:0}}
+.bonk-cell.hit{background:linear-gradient(180deg,#fdf3f0,#fdeee6);animation:cellHitFlash .34s ease-out;}
+@keyframes cellHitFlash{0%{filter:brightness(1.12)}100%{filter:brightness(1)}}
 .bonk-cell.canceled{animation:bonkShake .3s ease;}
 @keyframes bonkShake{0%,100%{transform:translateX(0)}35%{transform:translateX(-4px)}70%{transform:translateX(4px)}}
-.bonk-float{position:absolute;z-index:20;transform:translate(-50%,-50%);font-family:"Baloo 2",sans-serif;font-size:34px;font-weight:900;pointer-events:none;animation:floatUp .9s ease-out forwards;text-shadow:0 3px 0 rgba(255,255,255,.6),0 8px 16px rgba(77,43,32,.3);}
-.bonk-float.plus{color:#e4a53b;}.bonk-float.minus{color:#d55b72;}
+
+/* 飘分 */
+.bonk-float{position:absolute;z-index:20;transform:translate(-50%,-50%);font-family:"Baloo 2","Microsoft YaHei",sans-serif;font-size:34px;font-weight:900;pointer-events:none;animation:floatUp .9s ease-out forwards;text-shadow:0 3px 0 rgba(255,255,255,.7),0 10px 18px rgba(77,43,32,.28);}
+.bonk-float.plus{color:#e4a53b;}
+.bonk-float.minus{color:#d55b72;}
 @keyframes floatUp{0%{opacity:0;transform:translate(-50%,-40%) scale(.8)}25%{opacity:1}100%{opacity:0;transform:translate(-50%,-140%) scale(1.12)}}
 
 /* ---------------- game 2 · 矿跑冲冲鸭 ---------------- */
@@ -234,34 +278,6 @@ button:focus-visible{outline:3px solid rgba(132,102,224,.7);outline-offset:3px;}
 .right-patch{position:absolute;z-index:11;left:1355px;top:635px;width:155px;height:190px;background:radial-gradient(ellipse at 40% 40%,rgba(149,124,207,.98),rgba(151,128,211,.72) 58%,transparent 78%);filter:blur(5px);pointer-events:none;}
 .live-card{left:480px;width:960px;padding-left:40px;padding-right:40px;}
 
-/* game 1 NPC animation */
-.bonk-grid{background:transparent;padding:4px;gap:7px;}
-.bonk-cell{position:relative;overflow:hidden;border-radius:14px;background:linear-gradient(180deg,#fff9ed 0%,#fff3dc 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 5px 12px -10px rgba(89,56,37,.4);}
-.bonk-cell::before{content:"";position:absolute;z-index:0;left:11%;right:11%;bottom:7%;height:25%;border-radius:50%;background:radial-gradient(ellipse at 50% 22%,#72526b 0%,#9d7c96 30%,#c7abc3 62%,#e7d2d4 88%,#f6e3d2 100%);box-shadow:inset 0 8px 13px rgba(52,29,55,.34),inset 0 -3px 5px rgba(255,248,230,.65),0 0 0 4px rgba(255,249,236,.72);}
-.bonk-cell::after{content:"";position:absolute;z-index:3;left:11%;right:11%;bottom:7%;height:10%;border-radius:50%;background:linear-gradient(180deg,rgba(255,249,234,.92),rgba(255,249,234,0));pointer-events:none;}
-.bonk-npc{position:absolute;z-index:2;left:50%;bottom:3%;width:88%;height:88%;object-fit:contain;object-position:center bottom;opacity:0;transform:translate(-50%,42%) scale(.78);transform-origin:50% 100%;pointer-events:none;filter:drop-shadow(0 8px 7px rgba(65,37,50,.25));mask-image:linear-gradient(to bottom,#000 0 72%,transparent 80%);-webkit-mask-image:linear-gradient(to bottom,#000 0 72%,transparent 80%);transition:opacity .14s,transform .18s;}
-.bonk-cell.charging .bonk-npc{opacity:1;transform:translate(-50%,47%) scale(.78);animation:bonkPeek 1.15s ease-in-out infinite;}
-.bonk-cell.active .bonk-npc{opacity:1;transform:translate(-50%,0) scale(1);transition:transform .58s cubic-bezier(.16,1.75,.35,1),opacity .12s;}
-.bonk-cell.hit .bonk-npc{opacity:1;animation:bonkHit .62s cubic-bezier(.2,.8,.3,1) forwards;}
-.bonk-cell.canceled .bonk-npc{opacity:0;transform:translate(-50%,58%) scale(.82);}
-@keyframes bonkPeek{0%,100%{transform:translate(-50%,47%) scale(.78) rotate(-1deg)}50%{transform:translate(-50%,41%) scale(.8) rotate(1deg)}}
-@keyframes bonkHit{
-  0%{transform:translate(-50%,0) scale(1);filter:drop-shadow(0 8px 7px rgba(65,37,50,.25))}
-  15%{transform:translate(-50%,-8%) scale(1.26,.68) rotate(-6deg);filter:brightness(1.35) saturate(1.3) drop-shadow(0 0 20px rgba(255,83,99,.75))}
-  32%{transform:translate(-50%,-3%) scale(.78,1.24) rotate(5deg);filter:brightness(1.15) drop-shadow(0 0 14px rgba(255,150,110,.6))}
-  50%{transform:translate(-50%,1%) scale(1.08,.9) rotate(-2deg);filter:brightness(1.05)}
-  68%{transform:translate(-50%,13%) scale(.94,1.04) rotate(3deg);filter:brightness(.98)}
-  100%{transform:translate(-50%,76%) scale(.72) rotate(12deg);opacity:0;filter:brightness(.8)}
-}
-.bonk-hit-flash{position:absolute;z-index:8;inset:0;border-radius:14px;background:radial-gradient(circle at 50% 48%,rgba(255,66,92,.55),rgba(255,97,110,.2) 42%,transparent 72%);opacity:0;pointer-events:none;}
-.bonk-cell.hit .bonk-hit-flash{animation:bonkFlash .34s ease-out;}
-@keyframes bonkFlash{0%{opacity:.95}100%{opacity:0}}
-.bonk-cell.active .bonk-tag{opacity:1;}
-.bonk-cell.hit .bonk-tag{opacity:0;}
-.bonk-cell.charging .bonk-tag{opacity:0;}
-.bonk-cell.charging .bonk-meter{z-index:9;}
-.bonk-cell.charging .bonk-meter-label{z-index:10;}
-.bonk-cell.active .bonk-meter,.bonk-cell.active .bonk-meter-label{opacity:0;}
 
 /* game 2 route + trail */
 .route-outer{stroke:#d9c18d;stroke-width:62;stroke-linecap:round;stroke-linejoin:round;fill:none;}
@@ -353,21 +369,6 @@ html,body{background:#6b58a8 url("https://cdn.jx3box.com/design/event/birthday/2
 .rule-card{top:715px;}
 .puzzle-pile{top:420px;height:290px;}
 
-.bonk-cell::after{z-index:4;left:10%;right:10%;bottom:5.5%;height:12%;background:linear-gradient(180deg,rgba(255,249,236,.15) 0%,rgba(255,249,236,.96) 36%,#fff8ea 100%);}
-.bonk-hole-front{position:absolute;z-index:3;left:9%;right:9%;bottom:5%;height:23%;border-radius:50%;background:linear-gradient(180deg,rgba(255,249,236,0) 0%,rgba(255,249,236,0) 26%,rgba(255,249,236,.94) 44%,#fff8ea 100%);box-shadow:0 -1px 0 rgba(255,255,255,.55),0 5px 8px -7px rgba(70,38,43,.45);pointer-events:none;}
-.bonk-npc{opacity:0;transform:translate(-50%,42%) scale(.78);mask-image:radial-gradient(ellipse 88% 58% at 50% 93%,transparent 0 61%,#000 65%);-webkit-mask-image:radial-gradient(ellipse 88% 58% at 50% 93%,transparent 0 61%,#000 65%);}
-.bonk-cell.charging .bonk-npc{opacity:1;transform:translate(-50%,47%) scale(.78);animation:bonkPeek 1.15s ease-in-out infinite;}
-.bonk-cell.active .bonk-npc{opacity:1;transform:translate(-50%,0) scale(1);animation:bonkPop .64s cubic-bezier(.2,1.55,.35,1) both;}
-@keyframes bonkPop{
-  0%{transform:translate(-50%,55%) scale(.78);opacity:1}
-  38%{transform:translate(-50%,-7%) scale(1.08,.94)}
-  62%{transform:translate(-50%,2%) scale(.96,1.03)}
-  82%{transform:translate(-50%,-1%) scale(1.01,.99)}
-  100%{transform:translate(-50%,0) scale(1)}
-}
-.bonk-cell.hit .bonk-npc{animation:bonkHit .64s cubic-bezier(.2,.8,.3,1) forwards;}
-.bonk-cell.active .bonk-tag{opacity:1;z-index:7;}
-.bonk-hole-front{pointer-events:none;}
 
 
 /* ===== v7 full-bleed background, aligned bottoms, hole occlusion ===== */
@@ -379,9 +380,6 @@ html,body{background:#6b58a8 url("https://cdn.jx3box.com/design/event/birthday/2
 .rule-card{top:715px;}
 .puzzle-pile{top:426px;height:284px;}
 
-.bonk-npc{mask-image:none!important;-webkit-mask-image:none!important;}
-.bonk-hole-front{height:16%;bottom:4%;background:linear-gradient(180deg,rgba(255,249,236,0) 0%,rgba(255,249,236,0) 34%,rgba(255,249,236,.95) 52%,#fff8ea 100%);}
-.bonk-cell::after{height:8%;bottom:4%;}
 
 
 /* full-bleed background seam */
@@ -395,11 +393,6 @@ html,body{background:#6b58a8 url("https://cdn.jx3box.com/design/event/birthday/2
 .rule-card p{font-size:12px;line-height:1.52;letter-spacing:0;}
 
 
-.bonk-npc{-webkit-mask-image:linear-gradient(to bottom,#000 0 78%,transparent 82%)!important;mask-image:linear-gradient(to bottom,#000 0 78%,transparent 82%)!important;}
-
-
-.bonk-npc{-webkit-mask-image:linear-gradient(to bottom,#000 0 70%,transparent 75%)!important;mask-image:linear-gradient(to bottom,#000 0 70%,transparent 75%)!important;}
-.bonk-hole-front{height:21%;bottom:4%;}
 
 
 /* ===== v12 request fixes ===== */
@@ -432,10 +425,6 @@ html,body{background:#6b58a8 url("https://cdn.jx3box.com/design/event/birthday/2
 }
 .ambush-card p{font-weight:600;}
 
-/* cover.svg sits in front of the NPC */
-.bonk-cover{position:absolute;z-index:3;left:50%;bottom:0;width:104%;height:auto;display:block;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 -1px 0 rgba(255,255,255,.5));}
-.bonk-hole-front,.bonk-cell::after{display:none!important;}
-.bonk-npc{-webkit-mask-image:none!important;mask-image:none!important;}
 
 /* claim popup */
 .claim-overlay{position:absolute;inset:0;z-index:96;display:grid;place-items:center;background:rgba(48,31,78,.42);backdrop-filter:blur(5px);opacity:0;pointer-events:none;transition:opacity .2s;}
@@ -597,9 +586,6 @@ html,body{background:#6b58a8 url("https://cdn.jx3box.com/design/event/birthday/2
 #mineTrailBranch{display:none;}
 
 
-/* charging nameplate visible; cover seals the bottom edge */
-.bonk-cell.charging .bonk-tag{opacity:1!important;transform:translate(-50%,0) scale(1)!important;}
-.bonk-cover{bottom:-2px!important;width:106%!important;}
 /* only the reward b is clickable */
 .reward-claim{cursor:default!important;}
 .reward-claim b{cursor:pointer!important;}
@@ -608,13 +594,10 @@ html,body{background:#6b58a8 url("https://cdn.jx3box.com/design/event/birthday/2
 .puzzle-piece,.puzzle-slot.filled,.drag-ghost{background-size:cover!important;background-position:center!important;background-origin:border-box!important;background-clip:border-box!important;}
 
 
-.bonk-cell.charging .bonk-meter{top:19%!important;}
 
 
 .stage{left:0!important;transform-origin:left center!important;}
 .puzzle-piece.picked{visibility:hidden!important;}
-.bonk-cover{bottom:-5px!important;width:110%!important;}
-.bonk-cell::after{display:block!important;content:"";position:absolute;z-index:5;left:0;right:0;bottom:0;height:2px;background:#fff8ea;border-radius:0 0 14px 14px;pointer-events:none;}
 .sidebar{left:0!important;}
 
 
@@ -754,10 +737,10 @@ body.is-mobile .result-card,body.is-mobile .claim-card,body.is-mobile .close-car
 body.is-mobile .result-card h2,body.is-mobile .claim-card h2,body.is-mobile .close-card h2{font-size:22px!important;}
 
 /* game interiors */
-body.is-mobile .bonk-grid{gap:3px;padding:3px;}
-body.is-mobile .bonk-cell{border-radius:8px;}
-body.is-mobile .bonk-tag{font-size:8px!important;padding:2px 5px!important;border-width:1px!important;}
-body.is-mobile .bonk-meter{height:5px;}
+body.is-mobile .bonk-grid{gap:10px;padding:8px;}
+body.is-mobile .bonk-cell{border-radius:10px;}
+body.is-mobile .bonk-tag{font-size:8px!important;padding:2px 6px!important;}
+body.is-mobile .bonk-meter{height:5px;top:32%;}
 body.is-mobile .bonk-float{font-size:22px;}
 body.is-mobile .map-game .runner{width:48px!important;height:48px!important;}
 body.is-mobile .mine-hud{gap:3px!important;right:6px!important;top:6px!important;}
@@ -1018,11 +1001,6 @@ body.rules-open{overflow:hidden!important;height:100%!important;}
 html:has(body.rules-open){overflow:hidden!important;height:100%!important;}
 
 
-/* wack-a-mole: fast peek/escape */
-.bonk-cell.charging .bonk-meter i{animation:bonkCharge .5s linear forwards!important;}
-.bonk-cell.escaping .bonk-npc{opacity:1!important;animation:bonkEscape .36s cubic-bezier(.4,0,.7,.5) forwards!important;}
-.bonk-cell.escaping .bonk-tag{opacity:0!important;}
-@keyframes bonkEscape{0%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,58%) scale(.78)}}
 /* highlighted unfinished tasks */
 .checkpoint.need .checkpoint-dot{stroke:#ffdd5e!important;stroke-width:5!important;filter:drop-shadow(0 0 8px rgba(255,210,70,.95));}
 .checkpoint.need .checkpoint-core{fill:#fff2a0!important;animation:needPulse .8s ease-in-out infinite;}
@@ -1063,6 +1041,13 @@ body.is-mobile .dash-hint{top:8px!important;left:8px!important;bottom:auto!impor
 body.is-mobile .game-stage,body.is-mobile .game-stage *{touch-action:none!important;overscroll-behavior:contain!important;}
 /* mobile app top bar */
 body.is-mobile .stage{padding-left:12px!important;padding-right:12px!important;padding-top:calc(8px + env(safe-area-inset-top))!important;}
+
+/* 移动端：游戏区在上，领取按钮/规则卡依次在下，LOGO 贴底 */
+body.is-mobile .birthday7{display:flex!important;flex-direction:column!important;min-height:100vh;gap:10px;box-sizing:border-box;padding-bottom:14px;}
+body.is-mobile .stage{min-height:0!important;flex:0 0 auto!important;}
+body.is-mobile .mobile-footer-logo{margin-top:auto!important;}
+/* 规则说明外框左右外边距与游戏区一致（游戏区 = stage 12px 内边距） */
+body.is-mobile .rule-card{width:auto!important;margin-left:12px!important;margin-right:12px!important;}
 body.is-mobile .site-header{height:54px!important;padding:0 10px!important;gap:8px!important;border-radius:18px!important;background:linear-gradient(180deg,rgba(64,45,128,.62),rgba(43,29,94,.48))!important;border:1px solid rgba(255,255,255,.24)!important;box-shadow:0 10px 28px -16px rgba(20,10,48,.8),inset 0 1px 0 rgba(255,255,255,.2)!important;backdrop-filter:blur(16px) saturate(1.15)!important;-webkit-backdrop-filter:blur(16px) saturate(1.15)!important;}
 body.is-mobile .mobile-back-btn{width:38px!important;height:38px!important;border-radius:12px!important;background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.2)!important;font-size:24px!important;font-weight:500!important;line-height:1!important;color:#fff!important;}
 body.is-mobile .mobile-game-title{font-size:16px!important;font-weight:850!important;letter-spacing:.02em!important;line-height:1.2!important;text-shadow:0 2px 8px rgba(25,12,60,.45)!important;}
@@ -1097,3 +1082,235 @@ html body > .bg-particles{position:fixed!important;left:0!important;top:0!import
 body.is-mobile .mobile-mine-stage .ambush-card{width:min(calc(100vw - 24px),380px)!important;max-width:380px!important;min-height:0!important;height:auto!important;aspect-ratio:1/1!important;padding:18px 18px!important;justify-content:center!important;overflow:auto!important;}
 body.is-mobile .mobile-mine-stage .ambush-card h3{font-size:22px!important;}
 body.is-mobile .mobile-mine-stage .ambush-bandits .bandit-btn{width:92px!important;height:92px!important;}
+
+/* 拼图碎片已改用单块素材 puzzle-N.jpg，直接 1:1 铺满，不再按整图雪碧缩放 */
+.puzzle-piece,
+.puzzle-slot.filled,
+.drag-ghost {
+    background-size: 100% 100% !important;
+}
+
+/* ===== 右侧元素移出 stage，始终贴视口右边缘（规避 stage 的 transform:scale 劫持 fixed） ===== */
+.title-art {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 8;
+    pointer-events: none;
+}
+.title-img[data-title="1"],
+.title-img[data-title="2"],
+.title-img[data-title="3"],
+.title-img[data-title="4"] {
+    left: auto !important;
+    right: 64px !important;
+}
+.close-btn {
+    position: fixed !important;
+    left: auto !important;
+    right: 64px !important;
+    top: 24px !important;
+    z-index: 40 !important;
+}
+.rule-card {
+    position: fixed !important;
+    left: auto !important;
+    right: 64px !important;
+    top: auto !important;
+    bottom: 65px !important;
+    z-index: 26 !important;
+}
+
+/* 移动端：标题图 / 关闭按钮隐藏，规则卡回退为块级（置于末尾） */
+/* 标题图随舞台等比缩放（与 logo.svg 保持一致） */
+.title-img {
+    transform: scale(var(--stage-scale, 1)) !important;
+    transform-origin: top right !important;
+}
+
+/* 宽屏下：只让「游戏区」和「标题行」居中对齐页面，左侧菜单保持贴左 */
+.live-card {
+    transform: translateX(var(--center-shift, 0px));
+}
+.event-title {
+    transform: translateX(calc(-50% + var(--center-shift, 0px)));
+}
+
+body.is-mobile .title-art { display: none !important; }
+body.is-mobile .close-btn { display: none !important; }
+body.is-mobile .rule-card {
+    position: relative !important;
+    left: auto !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: auto !important;
+    width: 100% !important;
+    z-index: 1 !important;
+}
+
+/* ===== 一键领取按钮上方的用户信息（头像 + 用户名 + UID） ===== */
+/* 与 claim-btn 同宽同左：left 64 + width 252，内容左对齐；
+   移出 stage 后改为视口固定，贴界面左下角，与按钮留约半距 */
+.side-user {
+    position: fixed;
+    left: 64px;
+    top: auto;
+    bottom: 178px;
+    width: 252px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.10);
+    border: 1px solid rgba(255,255,255,.18);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.14);
+    box-sizing: border-box;
+    white-space: nowrap;
+    z-index: 27;
+    pointer-events: none;
+}
+.side-user__avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.9);
+    object-fit: cover;
+    flex: 0 0 44px;
+    background: rgba(255,255,255,.9);
+    box-shadow: 0 3px 10px rgba(20,10,50,.3);
+}
+.side-user__info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.side-user__name {
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.2;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(30,15,60,.4);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
+}
+.side-user__uid {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .03em;
+    color: rgba(255,255,255,.68);
+    white-space: nowrap;
+}
+
+/* 移动端抽屉空间有限，隐藏 */
+body.is-mobile .side-user { display: none !important; }
+
+/* 领取按钮移出 stage 后：视口固定贴左下角，与右下规则卡同距（64 / 65） */
+.claim-btn {
+    position: fixed !important;
+    left: 64px !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: 65px !important;
+    z-index: 27 !important;
+}
+
+/* 移动端还原为普通块级，避免浮动 */
+body.is-mobile .claim-btn {
+    position: relative !important;
+    left: auto !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: auto !important;
+}
+
+/* ===== 拼图游戏：标题图 + 碎片堆右移一半右距 ===== */
+/* 标题图：right 64 → 32（右移 32px） */
+.title-img[data-title="1"],
+.title-img[data-title="2"],
+.title-img[data-title="3"],
+.title-img[data-title="4"] {
+    right: 32px !important;
+}
+/* 碎片堆：移出 stage，视口固定贴右，随舞台等比缩放；再往右压一点（允许出血） */
+.puzzle-pile {
+    position: fixed !important;
+    left: auto !important;
+    right: -16px !important;
+    top: calc(500px * var(--stage-scale, 1)) !important;
+    transform: scale(var(--stage-scale, 1)) !important;
+    transform-origin: top right !important;
+}
+body.is-mobile .puzzle-pile {
+    right: auto !important;
+    top: auto !important;
+    transform: none !important;
+}
+
+/* ===== 结算弹窗：奖励提示 + 双按钮 ===== */
+.result-reward {
+    margin: 0 auto 16px;
+    padding: 9px 14px;
+    border-radius: 12px;
+    background: rgba(255, 240, 190, .55);
+    border: 1px solid rgba(240, 208, 130, .9);
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.5;
+    color: #8a6a2e;
+    max-width: 340px;
+}
+.result-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 4px;
+}
+.result-actions .result-btn {
+    width: auto;
+    flex: 1;
+}
+.result-btn--ghost {
+    background: rgba(255, 255, 255, .72);
+    color: #7a5fa8;
+    border: 1px solid rgba(140, 110, 190, .35);
+    box-shadow: none;
+}
+.result-btn--ghost:hover {
+    filter: brightness(.98);
+}
+
+/* 移动端规则说明外框左右外边距与游戏区一致（覆盖前面的 width:100%） */
+body.is-mobile .rule-card {
+    width: auto !important;
+    margin-left: 12px !important;
+    margin-right: 12px !important;
+}
+
+/* 用户胶囊：登出按钮 / 未登录「请登录」 */
+.side-user__info { flex: 1 1 auto; }
+.side-user__logout {
+    pointer-events: auto;
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.35);
+    background: rgba(255,255,255,.12);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .2s;
+}
+.side-user__logout:hover { background: rgba(255,255,255,.24); }
+.side-user__name.is-link {
+    pointer-events: auto;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.side-user.is-guest .side-user__avatar { opacity: .85; }
