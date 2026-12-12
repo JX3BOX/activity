@@ -16,7 +16,7 @@
             <button class="mobile-back-btn" id="mobileBackBtn" type="button" aria-label="返回">
                 <svg class="back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
             </button>
-            <a class="brand" href="https://www.jx3box.com" aria-label="返回剑网3魔盒首页">
+            <a class="brand" :href="root" aria-label="返回剑网3魔盒首页">
                 <img class="brand-logo" :src="asset(`ui/logo.svg`)" alt="剑网3魔盒" />
             </a>
             <div class="event-title">
@@ -152,8 +152,9 @@
 <script>
 import { initGames, destroyGames } from "./birthday7/game.js";
 import User from "@jx3box/jx3box-common/js/user";
+import { __Root, __cdn, default_avatar } from "@/utils/config";
 
-const CDN = "https://cdn.jx3box.com/design/event/birthday/2026_7th/";
+const CDN = __cdn + "design/event/birthday/2026_7th/";
 
 // 正确按 UTF-8 解码 JWT payload（atob 只按 Latin-1 解，中文会乱码）
 function decodeJwtPayload(token) {
@@ -196,11 +197,12 @@ export default {
     inject: ["__Links"],
     data() {
         return {
+            root: __Root,
             loggedIn: false,
             userInfo: {
                 name: "",
                 uid: "",
-                avatar: "https://cdn.jx3box.com/image/common/avatar.png",
+                avatar: default_avatar,
             },
         };
     },
@@ -224,7 +226,7 @@ export default {
                 this.userInfo = {
                     name: loggedIn ? name || "魔盒玩家" : "请登录",
                     uid: loggedIn ? uid : "",
-                    avatar: info.avatar_origin || "https://cdn.jx3box.com/image/common/avatar.png",
+                    avatar: info.avatar_origin || default_avatar,
                 };
             } catch (e) {}
         },
@@ -244,7 +246,7 @@ export default {
         },
         goLogin() {
             const links = this.__Links || {};
-            const login = (links.account && links.account.login) || "https://www.jx3box.com/account/login";
+            const login = (links.account && links.account.login) || __Root + "account/login";
             window.location.href = login + (login.indexOf("?") > -1 ? "&" : "?") + "redirect=" + encodeURIComponent(location.href);
         },
     },
