@@ -4,12 +4,11 @@
  * 由本地静态项目（app.js + assets/music/skill-voices.js）迁移而来。
  * 静态资源统一走 CDN：https://cdn.jx3box.com/design/event/birthday/2026_7th/
  *
- * 对外仅暴露 initGames() / destroyGames()，由 birthday7.vue 在
- * mounted / beforeUnmount 生命周期中调用，保证路由切换时
- * 定时器、监听、AudioContext、RAF 粒子动画全部被清理。
+ * birthday7.vue 管理页面布局模式，并在挂载、模式变化和卸载时通知游戏。
  */
 
 import User from "@jx3box/jx3box-common/js/user";
+import { checkDecorations, claimDecorations, decorationRewards } from "./decorations";
 
 var CDN = "https://cdn.jx3box.com/design/event/birthday/2026_7th/";
 var FALLBACK_AVATAR = "https://cdn.jx3box.com/image/common/avatar.png";
@@ -24,29 +23,30 @@ function getPlayerAvatar() {
     }
 }
 
-var activeDestroy = null;
+var activeGames = null;
 
 export function initGames() {
     destroyGames();
-    activeDestroy = bootGames();
+    activeGames = bootGames();
+}
+
+export function syncGameLayout() {
+    if (activeGames) activeGames.syncLayout();
 }
 
 export function destroyGames() {
-    if (activeDestroy) {
-        try {
-            activeDestroy();
-        } catch (e) {
-            /* ignore */
-        }
-        activeDestroy = null;
+    if (activeGames) {
+        activeGames.destroy();
+        activeGames = null;
     }
 }
 
 function bootGames() {
   "use strict";
-var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1000830327.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/100128499.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1001305735.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/100194245.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/100216552.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1002668975.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1003427856.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1003873745.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1004934033.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/100501864.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/100600677.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/100978624.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1011320521.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1012028153.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1013227744.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1016697935.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1017134866.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1020517729.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1021935003.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1022956482.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1024620317.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1025109112.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/102613694.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/103190256.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1034823760.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1043710716.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1045058049.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1045321234.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1045484298.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1045677430.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1048275788.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1049338435.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1052076130.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1056163349.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1056704521.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/105725479.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1060215145.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/106243898.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/106480737.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1067346009.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1067636466.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/107265851.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/10797312.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/108132885.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/109242594.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/111564578.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/112017843.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/116148010.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/116167567.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/117981220.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/117999052.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/12057818.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/121229019.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/121372562.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/122552293.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/125702609.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/127228932.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/128409036.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/128688634.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/130631848.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/131958281.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/132540809.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/132661449.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/134068831.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/13408734.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/134272354.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/134346329.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/134992712.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/135505807.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/135745402.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/135853634.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/136315920.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/137388498.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/137889500.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/138163923.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/138653210.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/141345855.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/141632987.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/141648988.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/14259521.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/144631999.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/144975986.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/14559365.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/145981087.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/146125711.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/148714860.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/148865298.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/149224748.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/151261973.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/151303576.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/152419774.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/153660884.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/156055136.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/157227.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/159113938.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/161340541.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/161436720.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/163109239.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/163929986.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/164321672.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/167869828.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/168086265.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/169319130.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/169644474.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/171633570.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/171879239.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/175431244.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/177972011.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/178067358.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/180071399.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/18073295.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/181004592.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/18437130.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/186495262.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/186804602.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/188059094.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/189311287.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/190221897.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/190765229.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/191722624.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/19188490.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/192363277.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/192432177.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/193544619.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/194524285.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/196781273.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/198699810.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/199467777.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/201562580.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/201749797.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/203109096.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/203294058.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/205576902.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/208725434.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/209352714.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/210681812.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/213078192.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/213110370.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/213473314.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/213942861.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/216851466.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/217082779.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/220346291.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/221468753.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/221636350.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/221919149.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/223855778.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/224693683.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/224736173.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/225005983.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/22651465.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/226700469.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/226723314.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/227396769.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/2274653.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/228473029.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/229799322.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/22998160.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/230010377.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/233277669.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/234241974.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/234975435.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/235665690.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/236104131.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/236935880.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/237413537.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/2374213.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/23960230.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/240928902.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/241742548.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/243960035.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/245205891.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/245253509.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/246716208.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/252025606.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/252763356.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/253166969.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/25410693.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/254483645.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/256941398.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/258628463.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/260695467.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/261973691.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/262963634.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/263418058.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/264376167.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/266815675.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/267511461.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/267630541.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/269919767.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/270497679.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/271128704.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/271178241.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/271977074.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/273702333.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/275506975.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/279159825.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/280801939.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/283717054.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/284926785.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/28701155.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/287343375.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/288017632.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/28830163.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/288971643.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/289214848.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/290159397.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/290862869.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/292289824.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/293470965.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/294240191.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/294586550.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/29564555.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/296393729.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/296668854.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/296917324.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/299229896.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/30016805.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/303913033.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/305884922.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/306583148.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/306672272.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/310130892.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/312647777.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/312897527.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/31304553.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/315572417.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/318119021.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/31832785.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/31836471.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/319058637.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/320207152.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/32205820.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/322119484.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/322462636.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/323041987.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/32358486.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/323999478.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/32405093.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/32630658.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/328928861.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/336604295.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/337850833.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/338995654.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/33903352.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/340506192.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/340892173.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/342270609.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/342434443.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/343247030.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/345969090.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/347412120.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/3482536.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/349633993.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/349988759.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/35121601.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/353721137.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/35377193.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/354618192.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/356044015.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/356900444.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/357192356.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/358925261.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/363763232.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/367701865.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/368101066.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/369499237.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/36970724.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/371372923.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/372048823.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/376833384.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/377449004.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/378554228.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/379037915.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/380559345.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/382742800.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/383438691.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/38537514.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/387358995.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/38808379.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/388744427.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/389359519.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/390809998.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/392674319.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/397101972.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/398301227.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/398995430.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/399869415.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/401503855.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/401840206.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/402927836.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/404095726.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/40533462.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/406349865.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/410049831.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/413330263.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/41362834.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/414441389.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/414765982.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/415238227.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/415407904.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/417360074.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/418339926.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/418514707.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/419223819.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/41949704.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/420354281.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/425598044.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/426736700.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/428216908.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/429162110.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/429929665.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/43019181.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/430727650.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/431325673.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/43215466.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/433371386.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/43553148.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/43673667.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/441568659.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/441923645.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/44267565.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/444082444.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/444959638.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/449342880.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/450639193.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/451464935.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/45304627.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/45472664.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/455601735.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/455851133.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/458805196.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/459265192.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/461465671.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/463223016.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/463317133.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/464153467.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/466324445.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/467196300.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/467208496.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/467228339.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/468067016.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/468212993.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/469344587.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/469981245.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/470308460.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/471123376.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/47396635.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/474183598.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/474331723.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/474522638.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/474750873.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/47842080.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/482697060.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/48443349.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/491484005.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/501121489.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/504469134.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/506546707.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/507517455.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/51270282.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/516473644.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/516657469.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/516716206.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/51726855.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/521401907.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/522664899.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/526203043.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/52688409.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/529225884.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/529706720.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/530843868.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/531511511.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/532807030.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/536572917.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/541556101.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/544282223.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/544458147.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/54653536.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/547147182.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/548304430.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/548783496.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/54914815.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/551424119.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/552553939.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/553949896.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/558617086.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/55878797.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/558815836.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/559567917.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/563715775.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/56471686.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/565380997.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/568165132.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/569079647.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/569579541.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/570635561.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/573915315.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/578537075.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/579086822.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/580883253.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/584911748.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/58748542.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/590074893.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/591814251.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/592972675.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/599403594.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/603545088.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/60595593.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/610604540.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/61393814.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/614266353.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/614936131.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/617970734.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/619957263.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/62142204.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/622525700.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/62269354.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/624752563.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/626781625.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/62973858.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/631288117.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/631681103.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/63215632.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/633609339.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/638252365.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/638813963.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/639397353.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/641180650.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/641306870.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/64183049.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/643103527.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/643745588.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/64734818.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/647800323.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/648471785.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/648478785.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/651025316.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/651416094.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/651670284.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/652379393.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/654667923.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/657879530.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/657996750.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/66034238.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/663720973.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/667509622.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/668699640.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/669996122.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/675050778.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/676715470.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/67773230.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/678228934.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/680763105.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/684174141.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/684773217.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/686383319.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/68880485.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/689164049.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/689818540.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/691173715.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/69123648.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/69458751.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/695349871.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/695515738.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/697377876.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/69800972.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/698661620.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/701284987.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/70432965.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/706923298.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/707284299.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/709533436.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/711511162.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/712132253.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/716526558.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/718558831.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/725312786.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/729056269.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/72997461.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/734553716.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/735859637.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/737165512.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/73856770.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/741835311.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/741951591.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/742492668.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/749751865.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/750275465.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/752880340.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/754293135.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/756610840.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/763250549.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/77386871.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/774007612.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/785327212.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/78642558.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/786562375.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/78804681.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/789763049.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/793524874.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/795435370.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/795554422.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/795962725.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/796924560.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/79710072.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/79862494.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/798707954.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/802646784.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/803343908.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/806456799.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/80826093.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/808941189.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/80988625.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/811042022.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/814099392.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/82265286.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/831397256.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/831605528.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/831613808.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/833613711.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/836145145.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/84045673.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/846564125.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/850951623.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/860439950.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/861938419.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/862410412.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/864951388.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/865031495.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/866782677.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/86733635.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/869471572.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/87584408.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/878465710.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/878687043.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/883729472.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/886031784.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/891628301.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/893930700.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/895455257.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/896140806.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/90202153.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/904599364.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/906713394.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/911037933.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/911233912.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/914023218.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/915577246.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/916951452.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/92058000.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/923419479.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/930973916.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/934807344.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/93484214.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/93983786.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/94013931.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/94140387.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/944535430.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/95648022.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/958073438.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/963776454.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/96425829.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/975687713.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/976911043.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/97753468.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/993995323.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/995563011.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/996865031.mp3"];  var $ = function(sel, root){ return (root || document).querySelector(sel); };
-  var $$ = function(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
-  var stage = $("#stage");
+var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1000830327.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/100128499.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1001305735.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/100194245.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/100216552.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1002668975.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1003427856.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1003873745.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1004934033.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/100501864.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/100600677.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/100978624.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1011320521.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1012028153.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1013227744.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1016697935.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1017134866.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1020517729.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1021935003.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1022956482.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1024620317.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1025109112.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/102613694.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/103190256.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1034823760.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1043710716.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1045058049.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1045321234.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1045484298.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1045677430.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1048275788.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1049338435.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1052076130.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1056163349.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1056704521.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/105725479.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1060215145.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/106243898.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/106480737.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1067346009.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/1067636466.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/107265851.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/10797312.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/108132885.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/109242594.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/111564578.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/112017843.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/116148010.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/116167567.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/117981220.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/117999052.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/12057818.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/121229019.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/121372562.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/122552293.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/125702609.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/127228932.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/128409036.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/128688634.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/130631848.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/131958281.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/132540809.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/132661449.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/134068831.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/13408734.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/134272354.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/134346329.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/134992712.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/135505807.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/135745402.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/135853634.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/136315920.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/137388498.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/137889500.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/138163923.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/138653210.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/141345855.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/141632987.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/141648988.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/14259521.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/144631999.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/144975986.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/14559365.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/145981087.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/146125711.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/148714860.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/148865298.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/149224748.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/151261973.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/151303576.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/152419774.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/153660884.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/156055136.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/157227.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/159113938.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/161340541.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/161436720.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/163109239.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/163929986.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/164321672.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/167869828.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/168086265.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/169319130.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/169644474.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/171633570.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/171879239.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/175431244.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/177972011.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/178067358.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/180071399.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/18073295.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/181004592.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/18437130.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/186495262.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/186804602.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/188059094.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/189311287.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/190221897.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/190765229.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/191722624.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/19188490.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/192363277.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/192432177.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/193544619.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/194524285.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/196781273.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/198699810.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/199467777.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/201562580.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/201749797.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/203109096.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/203294058.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/205576902.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/208725434.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/209352714.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/210681812.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/213078192.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/213110370.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/213473314.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/213942861.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/216851466.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/217082779.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/220346291.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/221468753.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/221636350.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/221919149.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/223855778.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/224693683.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/224736173.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/225005983.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/22651465.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/226700469.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/226723314.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/227396769.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/2274653.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/228473029.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/229799322.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/22998160.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/230010377.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/233277669.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/234241974.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/234975435.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/235665690.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/236104131.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/236935880.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/237413537.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/2374213.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/23960230.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/240928902.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/241742548.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/243960035.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/245205891.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/245253509.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/246716208.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/252025606.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/252763356.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/253166969.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/25410693.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/254483645.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/256941398.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/258628463.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/260695467.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/261973691.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/262963634.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/263418058.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/264376167.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/266815675.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/267511461.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/267630541.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/269919767.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/270497679.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/271128704.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/271178241.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/271977074.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/273702333.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/275506975.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/279159825.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/280801939.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/283717054.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/284926785.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/28701155.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/287343375.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/288017632.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/28830163.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/288971643.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/289214848.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/290159397.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/290862869.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/292289824.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/293470965.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/294240191.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/294586550.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/29564555.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/296393729.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/296668854.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/296917324.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/299229896.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/30016805.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/303913033.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/305884922.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/306583148.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/306672272.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/310130892.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/312647777.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/312897527.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/31304553.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/315572417.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/318119021.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/31832785.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/31836471.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/319058637.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/320207152.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/32205820.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/322119484.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/322462636.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/323041987.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/32358486.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/323999478.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/32405093.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/32630658.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/328928861.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/336604295.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/337850833.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/338995654.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/33903352.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/340506192.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/340892173.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/342270609.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/342434443.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/343247030.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/345969090.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/347412120.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/3482536.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/349633993.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/349988759.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/35121601.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/353721137.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/35377193.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/354618192.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/356044015.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/356900444.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/357192356.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/358925261.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/363763232.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/367701865.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/368101066.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/369499237.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/36970724.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/371372923.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/372048823.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/376833384.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/377449004.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/378554228.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/379037915.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/380559345.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/382742800.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/383438691.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/38537514.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/387358995.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/38808379.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/388744427.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/389359519.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/390809998.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/392674319.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/397101972.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/398301227.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/398995430.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/399869415.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/401503855.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/401840206.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/402927836.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/404095726.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/40533462.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/406349865.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/410049831.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/413330263.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/41362834.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/414441389.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/414765982.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/415238227.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/415407904.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/417360074.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/418339926.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/418514707.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/419223819.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/41949704.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/420354281.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/425598044.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/426736700.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/428216908.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/429162110.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/429929665.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/43019181.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/430727650.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/431325673.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/43215466.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/433371386.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/43553148.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/43673667.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/441568659.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/441923645.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/44267565.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/444082444.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/444959638.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/449342880.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/450639193.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/451464935.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/45304627.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/45472664.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/455601735.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/455851133.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/458805196.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/459265192.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/461465671.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/463223016.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/463317133.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/464153467.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/466324445.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/467196300.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/467208496.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/467228339.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/468067016.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/468212993.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/469344587.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/469981245.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/470308460.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/471123376.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/47396635.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/474183598.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/474331723.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/474522638.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/474750873.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/47842080.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/482697060.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/48443349.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/491484005.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/501121489.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/504469134.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/506546707.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/507517455.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/51270282.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/516473644.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/516657469.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/516716206.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/51726855.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/521401907.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/522664899.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/526203043.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/52688409.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/529225884.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/529706720.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/530843868.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/531511511.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/532807030.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/536572917.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/541556101.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/544282223.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/544458147.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/54653536.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/547147182.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/548304430.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/548783496.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/54914815.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/551424119.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/552553939.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/553949896.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/558617086.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/55878797.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/558815836.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/559567917.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/563715775.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/56471686.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/565380997.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/568165132.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/569079647.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/569579541.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/570635561.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/573915315.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/578537075.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/579086822.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/580883253.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/584911748.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/58748542.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/590074893.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/591814251.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/592972675.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/599403594.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/603545088.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/60595593.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/610604540.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/61393814.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/614266353.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/614936131.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/617970734.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/619957263.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/62142204.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/622525700.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/62269354.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/624752563.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/626781625.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/62973858.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/631288117.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/631681103.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/63215632.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/633609339.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/638252365.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/638813963.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/639397353.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/641180650.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/641306870.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/64183049.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/643103527.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/643745588.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/64734818.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/647800323.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/648471785.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/648478785.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/651025316.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/651416094.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/651670284.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/652379393.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/654667923.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/657879530.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/657996750.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/66034238.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/663720973.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/667509622.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/668699640.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/669996122.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/675050778.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/676715470.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/67773230.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/678228934.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/680763105.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/684174141.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/684773217.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/686383319.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/68880485.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/689164049.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/689818540.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/691173715.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/69123648.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/69458751.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/695349871.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/695515738.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/697377876.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/69800972.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/698661620.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/701284987.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/70432965.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/706923298.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/707284299.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/709533436.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/711511162.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/712132253.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/716526558.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/718558831.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/725312786.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/729056269.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/72997461.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/734553716.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/735859637.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/737165512.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/73856770.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/741835311.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/741951591.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/742492668.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/749751865.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/750275465.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/752880340.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/754293135.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/756610840.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/763250549.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/77386871.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/774007612.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/785327212.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/78642558.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/786562375.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/78804681.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/789763049.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/793524874.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/795435370.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/795554422.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/795962725.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/796924560.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/79710072.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/79862494.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/798707954.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/802646784.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/803343908.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/806456799.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/80826093.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/808941189.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/80988625.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/811042022.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/814099392.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/82265286.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/831397256.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/831605528.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/831613808.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/833613711.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/836145145.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/84045673.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/846564125.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/850951623.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/860439950.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/861938419.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/862410412.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/864951388.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/865031495.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/866782677.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/86733635.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/869471572.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/87584408.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/878465710.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/878687043.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/883729472.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/886031784.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/891628301.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/893930700.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/895455257.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/896140806.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/90202153.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/904599364.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/906713394.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/911037933.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/911233912.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/914023218.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/915577246.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/916951452.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/92058000.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/923419479.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/930973916.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/934807344.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/93484214.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/93983786.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/94013931.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/94140387.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/944535430.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/95648022.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/958073438.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/963776454.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/96425829.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/975687713.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/976911043.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/97753468.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/993995323.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/995563011.mp3","https://data.jx3box.com/audio/std/data/wwiseaudio/generatedsoundbanks/windows/base/996865031.mp3"];
+  var root = document.querySelector(".birthday7");
+  var $ = function(sel, scope){ return (scope || root).querySelector(sel); };
+  var $$ = function(sel, scope){ return Array.prototype.slice.call((scope || root).querySelectorAll(sel)); };
   var gameStage = $("#gameStage");
   var progressFill = $("#progressFill");
   var progressText = $("#progressText");
@@ -141,12 +141,13 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     });
   }
   function hideResult(){
+    resultVersion++;
     resultOverlay.classList.remove("show");
     resultOverlay.setAttribute("aria-hidden", "true");
     resultAction = null;
   }
   function confettiBurst(){
-    var layer=document.getElementById("confettiLayer");
+    var layer=$("#confettiLayer");
     if(!layer) return;
     layer.innerHTML="";
     var colors=["#ff6b86","#ffd166","#66e0c2","#7fb8ff","#c79bff","#ff9f68","#fff3b0"];
@@ -174,21 +175,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     resultStats.style.display = o.stats ? "flex" : "none";
     resultBtn.textContent = o.button || "再玩一次";
     resultAction = o.onAction || null;
-    // 无论胜负，当前游戏奖励自动发放
-    var rewardLabels = {1:"7周年勋章",2:"7周年称号",3:"7周年头像框",4:"7周年主题装扮"};
-    var alreadyClaimed = !!claimedRewards[currentGame];
-    claimedRewards[currentGame] = true;
-    renderRewards();
-    if(resultReward){
-      if(alreadyClaimed){
-        // 已经领取过：结算弹窗不再展示奖励文案
-        resultReward.textContent = "";
-        resultReward.style.display = "none";
-      }else{
-        resultReward.textContent = o.rewardText || ("🎁 七周年奖励「" + (rewardLabels[currentGame] || "主题奖励") + "」已发放到你的魔盒账号");
-        resultReward.style.display = "";
-      }
-    }
+    showResultReward(currentGame, o.rewardText);
     resultOverlay.classList.add("show");
     resultOverlay.setAttribute("aria-hidden", "false");
     tone(o.fail ? 220 : 720, .1, "sine", .02);
@@ -204,80 +191,25 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     resultNext.addEventListener("click", function(){
       hideResult();
       // 换个游戏：移动端打开抽屉菜单，桌面端侧栏常驻可直接选
-      if(document.body.classList.contains("is-mobile")){
-        document.body.classList.add("mobile-menu-open");
+      if(isMobileLayout()){
+        setMenuOpen(true);
       }
     });
   }
-  var mobileInitialized = false;
-  function isMobileViewport(){
-    var vals=[];
-    if(window.visualViewport && window.visualViewport.width) vals.push(window.visualViewport.width);
-    if(window.screen && window.screen.width) vals.push(window.screen.width);
-    if(window.outerWidth) vals.push(window.outerWidth);
-    if(window.innerWidth) vals.push(window.innerWidth);
-    return Math.min.apply(null, vals) <= 1024;
+  function isMobileLayout(){
+    return root.classList.contains("is-mobile");
   }
-  // 移动端把「一键领取」收进切换游戏抽屉；桌面端放回 stage 之后（视口固定）
-  function placeClaimBtn(){
-    var btn = document.getElementById("claimBtn");
-    if(!btn) return;
-    var sidebar = document.querySelector(".sidebar");
-    var root = document.querySelector(".birthday7");
-    if(!sidebar || !root) return;
-    if(document.body.classList.contains("is-mobile")){
-      if(btn.parentNode !== sidebar) sidebar.appendChild(btn);
-    }else if(btn.parentNode === sidebar){
-      var rc = root.querySelector(".rule-card");
-      if(rc) root.insertBefore(btn, rc);
-      else root.appendChild(btn);
+  function setMenuOpen(open){
+    root.classList.toggle("mobile-menu-open", open);
+    mobileSwitchBtn.setAttribute("aria-expanded", String(open));
+  }
+  function syncLayout(){
+    setMenuOpen(false);
+    renderRewards();
+    if(controller && !resultOverlay.classList.contains("show")){
+      switchGame(currentGame, true, true);
     }
   }
-  function applyResponsive(){
-    var wasMobile=document.body.classList.contains("is-mobile");
-    var isMobile=isMobileViewport();
-    document.body.classList.toggle("is-mobile", isMobile);
-    placeClaimBtn();
-    if(!mobileInitialized){ mobileInitialized=true; return; }
-    if(wasMobile!==isMobile && typeof currentGame !== "undefined" && currentGame){
-      setTimeout(function(){ renderRewards(); switchGame(currentGame, true, true); },0);
-    }
-  }
-  function fitStage(){
-    applyResponsive();
-    if(document.body.classList.contains("is-mobile")){
-      stage.style.left = "0";
-      stage.style.transform = "none";
-      stage.style.transformOrigin = "top left";
-      document.documentElement.style.setProperty("--stage-scale", "1");
-      document.documentElement.style.setProperty("--center-shift", "0px");
-      return;
-    }
-    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 965);
-    stage.style.left = "0";
-    stage.style.transformOrigin = "left center";
-    stage.style.transform = "translate(0,-50%) scale(" + s + ")";
-    document.documentElement.style.setProperty("--stage-scale", String(s));
-    document.documentElement.style.setProperty("--center-shift", (window.innerWidth / (2 * s) - 960) + "px");
-    clampPile();
-  }
-  // 碎片堆不与右下规则卡重叠：按规则卡顶部限制，必要时上移（仅桌面）
-  function clampPile(){
-    if(document.body.classList.contains("is-mobile")) return;
-    var pileEl = document.querySelector(".puzzle-pile");
-    var rcEl = document.querySelector(".rule-card");
-    if(!pileEl || !rcEl) return;
-    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 965) || 1;
-    var rcTop = rcEl.getBoundingClientRect().top;
-    var gap = 16;
-    // 碎片堆底部始终停在规则卡上方 gap 处
-    var topPx = Math.max(0, rcTop - gap - 325 * s);
-    pileEl.style.top = topPx + "px";
-  }
-  window.addEventListener("resize", fitStage);
-  window.addEventListener("orientationchange", fitStage);
-  if(window.visualViewport) window.visualViewport.addEventListener("resize", fitStage);
-  var applyResponsiveTimer = setInterval(applyResponsive, 700);
 
   var BG = "" + CDN + "ui/bg.jpg";
   var titleImgs = $$(".title-img");
@@ -286,20 +218,21 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     1:"玩家用锤头击打从洞中窜出的NPC。成功击打反派NPC一次+1分，成功击打策划一次+2分，误伤正派NPC一次-3分。NPC未出来时提前击打空洞口扣1分。总分达到10分即获胜。",
     2:"玩家拖动头像沿唯一主路前进，依次经过5个据点，并到主路外收集3处散落物资。长按Shift或双指按住可以消耗气力加速，松开后开始恢复气力值。地图上还有3队绿林自由游荡，靠近玩家会发现并加速追来，只有碰到绿林才会进入战斗。不要求消灭绿林，集齐3处物资、经过5个据点并抵达终点即可通关。",
     3:"玩家依次点击两个相同的门派宠物方块进行配对完成收集。两方块之间的连线转弯不超过2次（可直线、一折、两折），连线只能经过空格，不能穿过其他方块。收集全部宠物即获胜。",
-    4:"玩家需将右侧打散的“兵家图谱”拼图拖动至左侧拼成完整图案。每块拼图有唯一正确位置，通过图案、颜色和边缘形状判断。拼图之间必须形状吻合、图案连续，不能重叠或强行拼接。所有拼图正确拼合、无缺失即获胜。"
+    4:"玩家需将碎片盘中的“兵家图谱”拼图拖动至棋盘，拼成完整图案。每块拼图有唯一正确位置，通过图案、颜色和边缘形状判断。拼图之间必须形状吻合、图案连续，不能重叠或强行拼接。所有拼图正确拼合、无缺失即获胜。"
   };
   var sideItems = $$(".side-item");
   var rewardEls = $$(".reward-claim");
+  var rewardLabels = {1:"7周年勋章",2:"7周年称号",3:"7周年头像框",4:"7周年主题装扮"};
   var claimedRewards = {};
-  var pendingRewards = [];
+  var resultVersion = 0;
+  var claiming = false;
+  var decorationCheck = null;
+  var decorationQueue = Promise.resolve();
   var claimOverlay = $("#claimOverlay");
   var claimTitle = $("#claimTitle");
   var claimDesc = $("#claimDesc");
   var claimConfirm = $("#claimConfirm");
   var closeOverlay = $("#closeOverlay");
-  [rulesOverlay, resultOverlay, claimOverlay, closeOverlay].forEach(function(el){
-    if(el && el.parentNode !== document.body) document.body.appendChild(el);
-  });
   var closeCancel = $("#closeCancel");
   var closeConfirm = $("#closeConfirm");
   var ruleText = $("#ruleText");
@@ -359,6 +292,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
   });
   function switchGame(n, initial, skipRules){
     if(controller && controller.stop) controller.stop();
+    controller = null;
     currentGame = n;
     pendingGameInitial = initial;
     hideResult();
@@ -366,7 +300,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     sideItems.forEach(function(el){ el.classList.toggle("active", Number(el.dataset.game) === n); });
     if(ruleText) ruleText.textContent = RULES[n];
     if(mobileGameTitle) mobileGameTitle.textContent = GAME_NAMES[n];
-    document.body.classList.remove("mobile-menu-open");
+    setMenuOpen(false);
     backdrop.style.backgroundImage = 'url("' + BG + '")';
     gameStage.innerHTML = "";
     gameStage.classList.remove("mobile-puzzle-stage");
@@ -382,57 +316,133 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
   sideItems.forEach(function(btn){
     btn.addEventListener("click", function(){
       switchGame(Number(btn.dataset.game));
-      document.body.classList.remove("mobile-menu-open");
     });
   });
   var mobileMenuBackdrop = $("#mobileMenuBackdrop");
   if(mobileMenuBackdrop){
     mobileMenuBackdrop.addEventListener("click", function(){
-      document.body.classList.remove("mobile-menu-open");
+      setMenuOpen(false);
     });
   }
   function onDocClickCapture(e){
-    if(!document.body.classList.contains("mobile-menu-open")) return;
-    var sidebar=document.querySelector(".sidebar");
+    if(!root.classList.contains("mobile-menu-open")) return;
+    var sidebar=$(".sidebar");
     if(sidebar && sidebar.contains(e.target)) return;
     if(mobileSwitchBtn && mobileSwitchBtn.contains(e.target)) return;
-    document.body.classList.remove("mobile-menu-open");
+    setMenuOpen(false);
   }
   document.addEventListener("click", onDocClickCapture, true);
   if(mobileSwitchBtn){
     mobileSwitchBtn.addEventListener("click", function(){
-      document.body.classList.toggle("mobile-menu-open");
-    });
-  }
-  var mobileBackBtn = $("#mobileBackBtn");
-  if(mobileBackBtn){
-    mobileBackBtn.addEventListener("click", function(){
-      var cb = $("#closeBtn");
-      if(cb) cb.click();
+      setMenuOpen(!root.classList.contains("mobile-menu-open"));
     });
   }
   function renderRewards(){
     rewardEls.forEach(function(el){
       var n = Number(el.dataset.reward);
       var b = el.querySelector("b");
-      var mobile = isMobileViewport();
+      var mobile = isMobileLayout();
       var claimLabel = claimedRewards[n] ? "已领取" : (mobile ? "领取礼物" : "领取");
       if(b) b.textContent = claimLabel;
       el.classList.toggle("claimed", !!claimedRewards[n]);
       el.setAttribute("aria-label", claimLabel + "第" + n + "项七周年奖励");
     });
   }
-  function openClaim(list){
-    pendingRewards = list.slice();
-    if(!pendingRewards.length){ toast("这些奖励已经领取过啦"); return; }
-    var labels = {1:"7周年勋章",2:"7周年称号",3:"7周年头像框",4:"7周年主题装扮"};
-    if(pendingRewards.length === 1){
-      claimTitle.textContent = "奖励领取成功";
-      claimDesc.textContent = "「" + labels[pendingRewards[0]] + "」已放入你的魔盒账号，收下吧～";
-    }else{
-      claimTitle.textContent = "奖励全部领取成功";
-      claimDesc.textContent = "已领取 " + pendingRewards.length + " 项七周年奖励：" + pendingRewards.map(function(n){return labels[n];}).join("、") + "。";
+  function refreshDecorations() {
+    if (decorationCheck) return decorationCheck;
+    decorationCheck = checkDecorations().then((owned) => {
+      for (const [reward, types] of Object.entries(decorationRewards)) {
+        claimedRewards[reward] = types.every((type) => owned.includes(type));
+      }
+      renderRewards();
+      return owned;
+    }).finally(() => {
+      decorationCheck = null;
+    });
+    return decorationCheck;
+  }
+
+  // 手动领取与结算可能同时发生，按顺序查询并补领，避免重复提交同一种装扮。
+  function receiveDecorations(rewards) {
+    const request = decorationQueue.then(async () => {
+      const owned = await refreshDecorations();
+      const pending = rewards.filter((reward) => !claimedRewards[reward]);
+      if (!pending.length) return [];
+      const received = await claimDecorations(pending, owned);
+      pending.forEach((reward) => { claimedRewards[reward] = true; });
+      renderRewards();
+      return received ? pending : [];
+    });
+    decorationQueue = request.catch(() => {});
+    return request;
+  }
+
+  function claimError(error) {
+    return error?.response?.data?.msg || error?.data?.msg || "装扮领取失败，请稍后重试";
+  }
+
+  async function showResultReward(reward, rewardText) {
+    const version = ++resultVersion;
+    resultReward.style.display = claimedRewards[reward] ? "none" : "";
+    if (claimedRewards[reward]) return;
+    if (decorationRewards[reward]) {
+      if (!User.isLogin()) {
+        resultReward.textContent = "登录后可在游戏菜单领取「" + rewardLabels[reward] + "」";
+        return;
+      }
+      resultReward.textContent = "正在领取「" + rewardLabels[reward] + "」…";
+      try {
+        const received = await receiveDecorations([reward]);
+        if (version !== resultVersion) return;
+        if (!received.length) {
+          resultReward.style.display = "none";
+          return;
+        }
+      } catch (error) {
+        if (version === resultVersion) resultReward.textContent = claimError(error);
+        return;
+      }
+    } else {
+      claimedRewards[reward] = true;
+      renderRewards();
     }
+    resultReward.textContent = rewardText || "🎁 七周年奖励「" + rewardLabels[reward] + "」已发放到你的魔盒账号";
+  }
+
+  async function openClaim(list, leave = false) {
+    if (claiming) return;
+    const decorations = list.filter((reward) => decorationRewards[reward]);
+    if (decorations.length && !User.isLogin()) {
+      User.toLogin();
+      return;
+    }
+    claiming = true;
+    closeConfirm.disabled = closeCancel.disabled = true;
+    if (leave) closeConfirm.textContent = "领取中…";
+    const newlyClaimed = list.filter((reward) => !decorationRewards[reward]);
+    try {
+      if (decorations.length) newlyClaimed.push(...await receiveDecorations(decorations));
+    } catch (error) {
+      toast(claimError(error));
+      return;
+    } finally {
+      claiming = false;
+      closeConfirm.disabled = closeCancel.disabled = false;
+      if (leave) closeConfirm.textContent = "领取并返回";
+    }
+    if (!root.isConnected) return;
+    newlyClaimed.forEach((reward) => { claimedRewards[reward] = true; });
+    renderRewards();
+    if (leave) {
+      window.location.href = "https://www.jx3box.com";
+      return;
+    }
+    if (!newlyClaimed.length) {
+      toast("这些奖励已经领取过啦");
+      return;
+    }
+    claimTitle.textContent = "奖励领取成功";
+    claimDesc.textContent = "已领取 " + newlyClaimed.map((reward) => rewardLabels[reward]).join("、") + "。";
     claimOverlay.classList.add("show");
     claimOverlay.setAttribute("aria-hidden","false");
     setTimeout(function(){ claimConfirm.focus(); }, 80);
@@ -443,9 +453,6 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     claimOverlay.setAttribute("aria-hidden","true");
   }
   claimConfirm.addEventListener("click", function(){
-    pendingRewards.forEach(function(n){ claimedRewards[n] = true; });
-    pendingRewards = [];
-    renderRewards();
     closeClaim();
     toast("奖励已收下，记得在游戏里完成挑战哦～");
     tone(820,.08,"sine",.02);
@@ -473,30 +480,23 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     openClaim(unclaimed);
   });
   renderRewards();
-  $("#closeBtn").addEventListener("click", function(){
+  if (User.isLogin()) refreshDecorations().catch(() => {
+    // 初始查询失败时，点击领取会重新查询。
+  });
+  var mobileBackBtn = $("#mobileBackBtn");
+  mobileBackBtn.addEventListener("click", function(){
     closeOverlay.classList.add("show");
     closeOverlay.setAttribute("aria-hidden","false");
-    setTimeout(function(){ closeCancel.focus(); }, 80);
+    closeCancel.focus();
   });
   closeCancel.addEventListener("click", function(){
+    mobileBackBtn.focus();
     closeOverlay.classList.remove("show");
     closeOverlay.setAttribute("aria-hidden","true");
   });
   closeConfirm.addEventListener("click", function(){
-    [1,2,3,4].forEach(function(n){ claimedRewards[n] = true; });
-    renderRewards();
-    window.location.href = "https://www.jx3box.com";
+    openClaim([1,2,3,4].filter((reward) => !claimedRewards[reward]), true);
   });
-
-  // Protect the mobile playfield from accidental page swipes while keeping
-  // taps/drags inside the games intact.
-  function onDocTouchMove(e){
-    var stage = e.target && e.target.closest ? e.target.closest(".game-stage") : null;
-    if(stage && document.body.classList.contains("is-mobile") && !document.body.classList.contains("mobile-menu-open")){
-      e.preventDefault();
-    }
-  }
-  document.addEventListener("touchmove", onDocTouchMove, {passive:false});
 
   /* ============================================================
      game 1 · 打本梆梆锤
@@ -518,7 +518,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     return CDN + "npc/" + kind + "-1.webp";
   }
   function createBonk(){
-    if(isMobileViewport()) gameStage.classList.add("mobile-bonk-stage");
+    if(isMobileLayout()) gameStage.classList.add("mobile-bonk-stage");
     var grid = document.createElement("div");
     grid.className = "bonk-grid";
     gameStage.appendChild(grid);
@@ -755,7 +755,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     gameStage.appendChild(wrap);
     var mapCanvas=wrap.querySelector(".map-canvas");
     if(mapCanvas) mapCanvas.style.backgroundImage='url("'+pickMineMap()+'")';
-    var isMobileMine=isMobileViewport();
+    var isMobileMine=isMobileLayout();
     var mineSvg=wrap.querySelector(".route-svg");
     if(isMobileMine){
       gameStage.classList.add("mobile-mine-stage");
@@ -1078,17 +1078,13 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       updateHud();
     }
     function lockAmbushScroll(){
-      if(!isMobileViewport()) return;
+      if(!isMobileLayout()) return;
       document.documentElement.classList.add("mine-ambush-lock");
       document.body.classList.add("mine-ambush-lock");
-      document.documentElement.style.setProperty("overflow","hidden","important");
-      document.body.style.setProperty("overflow","hidden","important");
     }
     function unlockAmbushScroll(){
       document.documentElement.classList.remove("mine-ambush-lock");
       document.body.classList.remove("mine-ambush-lock");
-      document.documentElement.style.removeProperty("overflow");
-      document.body.style.removeProperty("overflow");
     }
     function startAmbush(source,team){
       if(state!=="playing") return;
@@ -1184,6 +1180,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       return e.key && e.key.length===1 ? e.key.toLowerCase() : e.key;
     }
     function onKey(e){
+      if(e.target.closest && e.target.closest("input,textarea,select,[contenteditable=true]")) return;
       var k=keyName(e);
       if(k==="w"||k==="a"||k==="s"||k==="d"){
         if(state==="playing"){ e.preventDefault(); wasdKeys[k]=true; }
@@ -1202,7 +1199,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     }
     window.addEventListener("blur",clearKeyboard);
     function onPointerTrack(e){
-      if(e.pointerType!=="touch") return;
+      if(e.pointerType!=="touch" || !wrap.contains(e.target)) return;
       activePointers.add(e.pointerId);
       syncBoostHeld();
     }
@@ -1355,13 +1352,11 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     gameStage.appendChild(wrap);
     var board = wrap.querySelector("#linkBoard");
     var pathSvg = wrap.querySelector("#linkPath");
-    var MOBILE = isMobileViewport();
-    var COLS = MOBILE ? 5 : 8, ROWS = MOBILE ? 8 : 5, CELL = 100, GAP = 8;
+    var MOBILE = isMobileLayout();
+    var COLS = MOBILE ? 5 : 8, ROWS = MOBILE ? 8 : 5;
     var VIEW_W = MOBILE ? 560 : 880, VIEW_H = MOBILE ? 880 : 570;
-    var BOARD_W = COLS*CELL + (COLS-1)*GAP;
-    var BOARD_H = ROWS*CELL + (ROWS-1)*GAP;
-    var OFFX = (VIEW_W - BOARD_W)/2, OFFY = (VIEW_H - BOARD_H)/2;
     pathSvg.setAttribute("viewBox","0 0 "+VIEW_W+" "+VIEW_H);
+    pathSvg.setAttribute("preserveAspectRatio","none");
     if(MOBILE) gameStage.classList.add("mobile-link-stage");
     var types = [];
     for(var i=0;i<20;i++) types.push(i);
@@ -1455,22 +1450,25 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       }
       return null;
     }
-    function linkPoint(r,c){
-      var x = OFFX + c*(CELL+GAP) + CELL/2;
-      var y = OFFY + r*(CELL+GAP) + CELL/2;
-      if(c < 0) x = OFFX - 13;
-      else if(c >= COLS) x = OFFX + BOARD_W + 13;
-      if(r < 0) y = OFFY - 13;
-      else if(r >= ROWS) y = OFFY + BOARD_H + 13;
-      return {x:x,y:y};
-    }
-    function drawPath(p){
-      var points = p.map(function(x){ var q=linkPoint(x[0],x[1]); return q.x+","+q.y; }).join(" ");
+    function drawPath(path){
+      var bounds = pathSvg.getBoundingClientRect();
+      var points = path.map(function(step){
+        var r = Math.max(0, Math.min(ROWS - 1, step[0]));
+        var c = Math.max(0, Math.min(COLS - 1, step[1]));
+        var cell = board.children[r * COLS + c].getBoundingClientRect();
+        var x = (cell.left + cell.width / 2 - bounds.left) / bounds.width * VIEW_W;
+        var y = (cell.top + cell.height / 2 - bounds.top) / bounds.height * VIEW_H;
+        if(step[1] !== c) x = step[1] < 0 ? 3 : VIEW_W - 3;
+        if(step[0] !== r) y = step[0] < 0 ? 3 : VIEW_H - 3;
+        return {x:x, y:y};
+      });
+      var line = points.map(function(point){ return point.x + "," + point.y; }).join(" ");
+      var first = points[0], last = points[points.length - 1];
       pathSvg.innerHTML =
-        '<polyline points="'+points+'" fill="none" stroke="#c7aeff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity=".28" filter="url(#linkGlow)"/>'+
-        '<polyline points="'+points+'" fill="none" stroke="#a98cf0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'+
-        '<polyline points="'+points+'" fill="none" stroke="#fff3ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>'+
-        '<circle cx="'+linkPoint(p[0][0],p[0][1]).x+'" cy="'+linkPoint(p[0][0],p[0][1]).y+'" r="5" fill="#fff"/><circle cx="'+linkPoint(p[p.length-1][0],p[p.length-1][1]).x+'" cy="'+linkPoint(p[p.length-1][0],p[p.length-1][1]).y+'" r="5" fill="#fff"/>';
+        '<polyline points="'+line+'" fill="none" stroke="#c7aeff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity=".28" filter="url(#linkGlow)"/>'+
+        '<polyline points="'+line+'" fill="none" stroke="#a98cf0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'+
+        '<polyline points="'+line+'" fill="none" stroke="#fff3ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>'+
+        '<circle cx="'+first.x+'" cy="'+first.y+'" r="5" fill="#fff"/><circle cx="'+last.x+'" cy="'+last.y+'" r="5" fill="#fff"/>';
       setTimeout(function(){ pathSvg.innerHTML = ""; }, 500);
     }
     function linkFx(tile){
@@ -1512,6 +1510,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       tone(880,.08,"sine",.035);
       setTimeout(function(){ tone(1120,.1,"sine",.025); }, 90);
       setTimeout(function(){
+        if(stopped) return;
         a.el.classList.add("removed"); b.el.classList.add("removed");
         a.el.style.visibility = "hidden"; b.el.style.visibility = "hidden";
         if(pairs < 20) ensureSolvable();
@@ -1620,19 +1619,19 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     var board = wrap.querySelector("#puzzleBoard");
     var pile = document.createElement("div");
     pile.className = "puzzle-pile";
-    pile.innerHTML = '<div class="puzzle-pile-label">碎片盘 · <span id="puzzleRemain">9</span> 片</div>';
-    if(isMobileViewport()){
+    pile.innerHTML = '<div class="puzzle-pile-label">碎片盘 · <span id="puzzleRemain">12</span> 片</div>';
+    if(isMobileLayout()){
       wrap.appendChild(pile);
       gameStage.classList.add("mobile-puzzle-stage");
     }else{
-      var puzzleRoot = document.querySelector(".birthday7") || document.body;
-      puzzleRoot.appendChild(pile);
+      root.appendChild(pile);
     }
     var remain = pile.querySelector("#puzzleRemain");
     var ROWS=3, COLS=4, TOTAL=12;
-    var MOBILE_PUZZLE=isMobileViewport();
+    var MOBILE_PUZZLE=isMobileLayout();
     var slots=[], pieces={}, placed=0, selected=null, lock=false;
     var drag=null;
+    var resultTimer=null;
     var suppress=0;
     var hintLevel=0;
     function posFor(id){ return {x:(id%COLS)/(COLS-1)*100,y:Math.floor(id/COLS)/(ROWS-1)*100}; }
@@ -1647,29 +1646,13 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
         slots.push({id:i,el:s,filled:false});
       }
     }
-    function pileSpot(id, randomize){
-      var rots=[-1.5,1,-1,1.5,-1,1,1,-1,1,-1,1,-1];
-      if(MOBILE_PUZZLE){
-        var mc=id%3, mr=Math.floor(id/3);
-        var mjx=randomize?(Math.random()*8-4):0;
-        var mjy=randomize?(Math.random()*4-2):0;
-        var gridW=2*74+150;
-        var pileW=pile.clientWidth||(wrap&&wrap.clientWidth)||0;
-        var baseX=pileW>gridW?Math.round((pileW-gridW)/2):10;
-        return {
-          x: baseX + mc*74 + mjx,
-          y: 5 + mr*42 + mjy,
-          rot: randomize ? (Math.random()*5-2.5) : rots[id]
-        };
-      }
-      var col=id%4, row=Math.floor(id/4);
-      var jx=randomize ? (Math.random()*6-3) : (col===1?2:0);
-      var jy=randomize ? (Math.random()*6-3) : 0;
-      return {
-        x: 16 + col*78 + jx,
-        y: 12 + row*55 + jy,
-        rot: randomize ? (Math.random()*3-1.5) : rots[id]
-      };
+    function positionPiece(el, index){
+      var cols = MOBILE_PUZZLE ? 3 : 4;
+      var x = MOBILE_PUZZLE ? 4 + (index % cols) * 23 : 3 + (index % cols) * 18;
+      var y = MOBILE_PUZZLE ? 3 + Math.floor(index / cols) * 15 : 6 + Math.floor(index / cols) * 19;
+      el.style.left = (x + Math.random() * 1.2) + "%";
+      el.style.top = (y + Math.random()) + "%";
+      el.style.setProperty("--rot", (Math.random() * 4 - 2).toFixed(1) + "deg");
     }
     function buildPile(){
       pile.querySelectorAll(".puzzle-piece").forEach(function(el){ el.remove(); });
@@ -1682,15 +1665,13 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       }
       for(var slot=0;slot<TOTAL;slot++){
         var id=order[slot];
-        var p=posFor(id), spot=pileSpot(slot,true);
+        var p=posFor(id);
         var b=document.createElement("button");
         b.type="button"; b.className="puzzle-piece"; b.dataset.id=id;
         b.style.backgroundImage='url("' + CDN + 'puzzle-pieces/puzzle-'+id+'.jpg")';
-        b.style.left=spot.x+"px"; b.style.top=spot.y+"px";
-        b.style.setProperty("--px", spot.x+"px"); b.style.setProperty("--py", spot.y+"px");
-        b.style.setProperty("--rot", spot.rot.toFixed(1)+"deg");
+        positionPiece(b, slot);
         b.style.zIndex=String(10+slot);
-        b.setAttribute("aria-label","右侧碎片盘第"+(id+1)+"块图谱碎片");
+        b.setAttribute("aria-label","碎片盘第"+(id+1)+"块图谱碎片");
         var piece={id:id,el:b,pos:p,taken:false};
         b.addEventListener("click", function(piece){ return function(ev){ pieceClick(piece,ev); }; }(piece));
         b.addEventListener("pointerdown", function(piece){ return function(ev){ pointerDown(piece,ev); }; }(piece));
@@ -1710,20 +1691,19 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       if(lock) return;
       var slot=slots[id];
       if(slot.filled) return;
-      if(!selected){ toast("先从右侧碎片堆选一块，再点这里"); return; }
+      if(!selected){ toast("先从碎片盘选一块，再点这里"); return; }
       attempt(selected,slot);
     }
     function pointerDown(piece,event){
       if(lock || piece.taken || event.button>0) return;
-      drag={piece:piece,x:event.clientX,y:event.clientY,active:false,ghost:null,pid:event.pointerId};
+      drag={piece:piece,x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,active:false,ghost:null,pid:event.pointerId};
     }
     function onMove(event){
       if(!drag || event.pointerId!==drag.pid) return;
       drag.x=event.clientX; drag.y=event.clientY;
       if(!drag.active){
-        var rect=drag.piece.el.getBoundingClientRect();
-        var dx=event.clientX-(rect.left+rect.width/2);
-        var dy=event.clientY-(rect.top+rect.height/2);
+        var dx=event.clientX-drag.startX;
+        var dy=event.clientY-drag.startY;
         if(Math.hypot(dx,dy)<8) return;
         beginDrag();
       }
@@ -1743,7 +1723,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       g.style.left=drag.x+"px";g.style.top=drag.y+"px";
       g.style.backgroundImage='url("' + CDN + 'puzzle-pieces/puzzle-'+piece.id+'.jpg")';
       piece.el.classList.add("picked");
-      document.body.appendChild(g);
+      root.appendChild(g);
       drag.ghost=g;
       tone(640,.04,"sine",.015);
     }
@@ -1760,7 +1740,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
         if(slot && !slot.filled) attempt(d.piece,slot);
         else toast("这里已经有碎片啦");
       }else{
-        toast("把碎片放到左侧棋盘里哦");
+        toast("把碎片放到棋盘里哦");
       }
       if(d.piece && !d.piece.taken) d.piece.el.classList.remove("picked");
     }
@@ -1802,7 +1782,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
         setTimeout(function(){ slot.el.classList.remove("just-placed"); },620);
         if(placed>=TOTAL){
           board.classList.add("solved");
-          setTimeout(function(){
+          resultTimer=setTimeout(function(){
             showResult({
               kicker:"Scroll Restored",
               title:"兵家图谱复原！",
@@ -1843,9 +1823,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       Object.keys(pieces).forEach(function(id){
         var piece=pieces[id];
         if(piece.taken) return;
-        var spot=pileSpot(Number(id),true);
-        piece.el.style.left=spot.x+"px"; piece.el.style.top=spot.y+"px";
-        piece.el.style.setProperty("--rot", spot.rot.toFixed(1)+"deg");
+        positionPiece(piece.el, Number(id));
       });
       toast("碎片重新排好啦");
       tone(500,.07,"sine",.02);
@@ -1856,26 +1834,40 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       setProgress(0,TOTAL);
       buildBoard();
       buildPile();
-      clampPile();
       remain.textContent=String(TOTAL);
       setActions([
         {label:"提示", icon:"hint", onClick:hint},
         {label:"重排", icon:"shuffle", onClick:shuffleTray}
       ]);
     }
+    function cancelDrag(){
+      if(!drag) return;
+      if(drag.ghost) drag.ghost.remove();
+      drag.piece.el.classList.remove("picked");
+      drag=null;
+    }
+    window.addEventListener("pointercancel",cancelDrag);
     window.addEventListener("pointermove",onMove,{passive:true});
     window.addEventListener("pointerup",onUp);
     reset();
-    return {stop:function(){ window.removeEventListener("pointermove",onMove); window.removeEventListener("pointerup",onUp); if(pile.parentNode) pile.remove(); }};
+    return {stop:function(){
+      cancelDrag();
+      clearTimeout(resultTimer);
+      window.removeEventListener("pointercancel",cancelDrag);
+      window.removeEventListener("pointermove",onMove);
+      window.removeEventListener("pointerup",onUp);
+      pile.remove();
+    }};
   }
 
 
   /* ---------- ambient background particles ---------- */
   function initBgParticles(){
-    var canvas=document.getElementById("bgParticles");
+    var canvas=$("#bgParticles");
     if(!canvas || !canvas.getContext) return null;
-    var stage=document.querySelector(".stage");
+
     var ctx=canvas.getContext("2d");
+    if(!ctx) return null;
     var dpr=Math.min(2,window.devicePixelRatio||1);
     var W=1,H=1,sparks=[],meteors=[];
     var last=performance.now();
@@ -1899,8 +1891,8 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       return {x:Math.random()*W,y:Math.random()*H,r:rand(.9,2.6),vy:rand(9,28),vx:rand(-5,5),phase:Math.random()*Math.PI*2,tw:rand(.45,1.15),base:rand(.25,.7),ci:Math.floor(Math.random()*palette.length)};
     }
     function resize(){
-      W=window.innerWidth;
-      H=window.innerHeight;
+      W=canvas.clientWidth;
+      H=canvas.clientHeight;
       canvas.width=Math.max(1,Math.round(W*dpr));
       canvas.height=Math.max(1,Math.round(H*dpr));
       ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -1955,20 +1947,23 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       rafId=requestAnimationFrame(draw);
     }
     resize();
-    if(window.ResizeObserver){ resizeObserver=new ResizeObserver(function(){ resize(); }).observe(stage); }
-    window.addEventListener("resize", resize);
+    if(window.ResizeObserver){
+      resizeObserver=new ResizeObserver(resize);
+      resizeObserver.observe(canvas);
+    }else{
+      window.addEventListener("resize", resize);
+    }
     rafId=requestAnimationFrame(draw);
     return function cleanupParticles(){
       if(rafId) cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
-      if(resizeObserver && resizeObserver.unobserve){ try{ resizeObserver.disconnect(); }catch(e){} }
+      if(resizeObserver) resizeObserver.disconnect();
       sparks.length=0; meteors.length=0;
     };
   }
   var cleanupParticles = initBgParticles();
 
   /* boot */
-  fitStage();
   var initial = 1;
   var gm = null;
   try { gm = new URLSearchParams(location.search).get("game"); } catch (e) {}
@@ -1976,31 +1971,24 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
   switchGame(initial, true);
 
   /* ---------- teardown：路由离开时清理所有全局副作用 ---------- */
-  return function destroy() {
+  function destroy() {
+    resultVersion++;
     if (controller && controller.stop) controller.stop();
     controller = null;
-    if (applyResponsiveTimer) clearInterval(applyResponsiveTimer);
-    window.removeEventListener("resize", fitStage);
-    window.removeEventListener("orientationchange", fitStage);
-    if (window.visualViewport) window.visualViewport.removeEventListener("resize", fitStage);
     document.removeEventListener("pointerdown", startPageBgm);
     document.removeEventListener("keydown", startPageBgm);
     document.removeEventListener("touchstart", startPageBgm);
     document.removeEventListener("click", onDocClickCapture, true);
-    document.removeEventListener("touchmove", onDocTouchMove);
     if (cleanupParticles) cleanupParticles();
-    var ghost = document.querySelector(".drag-ghost");
+    var ghost = $(".drag-ghost");
     if (ghost) ghost.remove();
     try { pageBgm.pause(); pageBgm.src = ""; } catch (e) {}
     if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
-    document.body.classList.remove("is-mobile", "rules-open", "mobile-menu-open", "mine-ambush-lock");
+    document.body.classList.remove("rules-open", "mine-ambush-lock");
     document.documentElement.classList.remove("mine-ambush-lock");
-    document.documentElement.style.removeProperty("overflow");
-    document.body.style.removeProperty("overflow");
     if (gameStage) gameStage.innerHTML = "";
     if (footerActions) footerActions.innerHTML = "";
-    [rulesOverlay, resultOverlay, claimOverlay, closeOverlay].forEach(function (el) {
-      if (el && el.parentNode === document.body) el.parentNode.removeChild(el);
-    });
-  };
+    clearTimeout(toastTimer);
+  }
+  return {syncLayout: syncLayout, destroy: destroy};
 }

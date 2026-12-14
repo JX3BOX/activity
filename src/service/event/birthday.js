@@ -13,15 +13,15 @@ function medalReceive(data) {
 }
 
 // 检查用户是否拥有某装扮
-function decorationCheck(params) {
-    return $cms().get("/api/cms/user/decoration/check", {
+function decorationCheck(params, options) {
+    return $cms(options).get("/api/cms/user/decoration/check", {
         params,
     });
 }
 
 // 领取某个装扮
-function decorationReceive(data) {
-    return $cms().post("/api/cms/user/decoration/receive", data);
+function decorationReceive(data, options) {
+    return $cms(options).post("/api/cms/user/decoration/receive", data);
 }
 
 // 领取会员
