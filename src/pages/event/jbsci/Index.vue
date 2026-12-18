@@ -1,17 +1,9 @@
-<template>
-    <div class="p-event-content" :class="key">
-        <Mark v-if="mark" @close="closeMark" />
-        <Tabs @update="showComponent" />
-        <div class="m-main wp">
-            <component :is="active" :data="componentData" />
-        </div>
-    </div>
-</template>
-
-<script>
-const KEY = "jbsci";
+<script setup>
+import { computed, shallowRef } from "vue";
+import { useRoute } from "vue-router";
+import { buildJournal } from "./journal";
 import { getTopic } from "@/service/event/topic";
-import { groupBy, mapValues } from "lodash";
+import MobileApp from "./MobileApp.vue";
 import Mark from "./components/mark.vue";
 import Tabs from "./components/tabs.vue";
 import SLIDER from "./components/slider.vue";
@@ -19,129 +11,59 @@ import ARTICLES from "./components/articles.vue";
 import AUTHORS from "./components/authors.vue";
 import INVITED from "./components/invited.vue";
 
-export default {
-    name: "Index",
-    inject: ["__imgRoot"],
-    components: { Mark, Tabs, ARTICLES, AUTHORS, SLIDER, INVITED },
-    data: function () {
-        return {
-            raw: [],
-            mark: true,
-            active: SLIDER,
-            key: "SLIDER",
+defineProps({ mobile: Boolean });
+const route = useRoute();
+const pages = { SLIDER, ARTICLES, AUTHORS, INVITED };
+const tab = computed(() => {
+    const key = String(route.query.tab || "").toUpperCase();
+    // 兼容专题轮播图中的 ?tab=sci 旧链接。
+    if (key === "SCI") return "ARTICLES";
+    return pages[key] || key === "ABOUT" ? key : "SLIDER";
+});
+const active = computed(() => (pages[tab.value] ? tab.value : "SLIDER"));
+const mark = shallowRef(!sessionStorage.getItem("jbsci-mark") && !route.query.tab);
+function closeMark() {
+    setTimeout(() => {
+        mark.value = false;
+        sessionStorage.setItem("jbsci-mark", "true");
+    }, 500);
+}
 
-            slider: [],
-            authors: [],
-            invited: [],
-            SCI: {},
-            season: [],
-            cover: [],
-        };
-    },
-    computed: {
-        data() {
-            let _data = {};
-            this.raw.forEach((item) => {
-                if (!item.subtype.includes("SCI") && !_data[item.subtype]) {
-                    _data[item.subtype] = [];
-                }
-                if (_data[item.subtype]) {
-                    _data[item.subtype].push(item);
-                }
-            });
-            Object.keys(_data).forEach((key) => {
-                _data[key] = _data[key].sort((a, b) => a.power - b.power);
-            });
+const journal = shallowRef(null);
+const failed = shallowRef(false);
+async function load() {
+    failed.value = false;
+    try {
+        const { data } = await getTopic("jbsci");
+        journal.value = buildJournal(data.data);
+    } catch {
+        failed.value = true;
+    }
+}
+load();
 
-            const list = this.raw.filter((item) => item.subtype.includes("SCI"));
-            const groupedByYear = groupBy(list, (item) => item.subtype.replace("SCI", ""));
-            _data.SCI = mapValues(groupedByYear, (group) => {
-                return groupBy(group, "icon");
-            });
-            return _data;
-        },
-        componentData() {
-            const _data = {
-                ARTICLES: {
-                    sci: this.SCI,
-                    season: this.season,
-                    cover: this.cover,
-                },
-                AUTHORS: this.authors,
-                SLIDER: this.slider,
-                INVITED: this.invited,
-            };
-            return _data[this.key];
-        },
-        linkKey() {
-            return this.$route.query.tab;
-        },
-        isOpen() {
-            return sessionStorage.getItem("jbsci-mark") || this.linkKey;
-        },
-    },
-    watch: {
-        linkKey: {
-            immediate: true,
-            handler: function (val) {
-                if (val) {
-                    const key = {
-                        SLIDER: "SLIDER",
-                        ARTICLES: "ARTICLES",
-                        AUTHORS: "AUTHORS",
-                        INVITED: "INVITED",
-                    };
-                    this.showComponent(key[val]);
-                }
-            },
-        },
-        isOpen: {
-            immediate: true,
-            handler: function (val) {
-                if (val) {
-                    this.mark = false;
-                }
-            },
-        },
-    },
-    methods: {
-        init() {
-            getTopic(KEY).then((res) => {
-                this.raw = res.data.data.map((item) => {
-                    if (item.link) item.type = item.link.split("/")[0];
-                    return item;
-                });
-                const { slider, authors, year_groups, SCI, season, cover } = this.data;
-                this.slider = slider;
-                this.authors = year_groups?.length ? year_groups : authors;
-                this.invited = authors;
-                this.SCI = SCI;
-                this.season = season;
-                this.cover = cover; 
-            });
-        },
-        closeMark() {
-            setTimeout(() => {
-                this.mark = false;
-                sessionStorage.setItem("jbsci-mark", "true");
-            }, 500);
-        },
-        showComponent(name) {
-            const data = {
-                ARTICLES,
-                AUTHORS,
-                SLIDER,
-                INVITED,
-            };
-            this.key = name;
-            this.active = data[name];
-        },
-    },
-    mounted() {
-        this.init();
-    },
-};
+const componentData = computed(() => {
+    const { issues, slider, authors, groups } = journal.value;
+    return {
+        ARTICLES: issues,
+        AUTHORS: groups.length ? groups : authors,
+        SLIDER: slider,
+        INVITED: authors,
+    }[active.value];
+});
 </script>
+
+<template>
+    <MobileApp v-if="mobile" :tab="tab" :journal="journal" :failed="failed" @retry="load" />
+    <div v-else class="p-event-content" :class="active">
+        <Mark v-if="mark && !$route.query.tab" @close="closeMark" />
+        <Tabs :active="active" />
+        <div class="m-main wp">
+            <button v-if="failed" type="button" @click="load">加载失败，点击重试</button>
+            <component v-else-if="journal" :is="pages[active]" :data="componentData" />
+        </div>
+    </div>
+</template>
 
 <style lang="less">
 @import "~@/assets/css/event/jbsci/index.less";

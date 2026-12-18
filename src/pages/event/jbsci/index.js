@@ -1,17 +1,3 @@
-import { isMiniProgram, isApp } from "@jx3box/jx3box-common/js/utils";
-const isPhone = () => {
-    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-};
-// 检测小程序环境并动态添加viewport元标签
-if (isMiniProgram() || isApp() || isPhone()) {
-    const viewportMeta = document.createElement("meta");
-    viewportMeta.name = "viewport";
-    viewportMeta.content = "width=device-width,initial-scale=1.0, maximum-scale=1.0, user-scalable=no";
-    document.head.appendChild(viewportMeta);
-
-    isApp() && localStorage.setItem("__env", "app");
-}
-
 import { createApp } from "vue";
 import { createHead } from "@vueuse/head";
 import { createJx3boxUiI18n, getJx3boxUiAvailableLocales, install as JX3BOX_UI } from "@jx3box/jx3box-ui";
@@ -34,16 +20,14 @@ import * as ElementPlusIconsVue from "@element-plus/icons-vue";
 // 全局过滤器
 import * as filters from "@/utils/filters.js";
 
-
-
 // 数据与路由
 import router from "./router.js";
 import "@/assets/css/event/jbsci/font.css";
 
-import MobileApp from "./MobileApp.vue";
-import DesktopApp from "./App.vue";
+import App from "./App.vue";
 
-const App = isMiniProgram() || isApp() || isPhone() ? MobileApp : DesktopApp;
+const viewport = document.querySelector('meta[name="viewport"]');
+if (viewport) viewport.content = "width=device-width, initial-scale=1, viewport-fit=cover";
 
 const app = createApp(App);
 app.use(router);
@@ -90,6 +74,5 @@ for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
 Object.keys(filters).forEach((key) => {
     app.config.globalProperties.$filters = filters;
 });
-
 
 app.mount("#app");
