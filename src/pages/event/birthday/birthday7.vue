@@ -121,7 +121,7 @@
                 <div class="close-card" role="dialog" aria-modal="true" aria-labelledby="closeTitle">
                     <span class="claim-kicker">LEAVE THE PARK?</span>
                     <h2 id="closeTitle">返回魔盒首页？</h2>
-                    <p>是否直接领取所有奖励后返回魔盒首页？</p>
+                    <p id="closeDesc">是否直接领取所有奖励后返回魔盒首页？</p>
                     <div class="close-actions">
                         <button class="close-cancel" id="closeCancel" type="button">先不返回</button>
                         <button class="close-confirm" id="closeConfirm" type="button">领取并返回</button>

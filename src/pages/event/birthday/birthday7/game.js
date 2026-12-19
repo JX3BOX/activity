@@ -8,7 +8,7 @@
  */
 
 import User from "@jx3box/jx3box-common/js/user";
-import { checkDecorations, claimDecorations, decorationRewards } from "./decorations";
+import { syncRewards } from "./rewards";
 
 var CDN = "https://cdn.jx3box.com/design/event/birthday/2026_7th/";
 var FALLBACK_AVATAR = "https://cdn.jx3box.com/image/common/avatar.png";
@@ -226,8 +226,8 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
   var claimedRewards = {};
   var resultVersion = 0;
   var claiming = false;
-  var decorationCheck = null;
-  var decorationQueue = Promise.resolve();
+  var rewardQueue = Promise.resolve();
+  var claimBtn = $("#claimBtn");
   var claimOverlay = $("#claimOverlay");
   var claimTitle = $("#claimTitle");
   var claimDesc = $("#claimDesc");
@@ -235,6 +235,9 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
   var closeOverlay = $("#closeOverlay");
   var closeCancel = $("#closeCancel");
   var closeConfirm = $("#closeConfirm");
+  var closeDesc = $("#closeDesc");
+  var leavePrompt = closeDesc.textContent;
+  var returnOnly = false;
   var ruleText = $("#ruleText");
   var mobileGameTitle = $("#mobileGameTitle");
   var MINE_MAPS = [
@@ -348,115 +351,93 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       el.setAttribute("aria-label", claimLabel + "第" + n + "项七周年奖励");
     });
   }
-  function refreshDecorations() {
-    if (decorationCheck) return decorationCheck;
-    decorationCheck = checkDecorations().then((owned) => {
-      for (const [reward, types] of Object.entries(decorationRewards)) {
-        claimedRewards[reward] = types.every((type) => owned.includes(type));
+  // 初始化、结算和手动领取共用队列，避免并发提交或旧查询覆盖到账状态。
+  function updateRewards(ids, claim = false) {
+    const request = rewardQueue.then(async () => {
+      const result = await syncRewards(ids, { claim });
+      for (const id of ids) {
+        if (result[id]?.claimed) claimedRewards[id] = true;
       }
       renderRewards();
-      return owned;
-    }).finally(() => {
-      decorationCheck = null;
+      return result;
     });
-    return decorationCheck;
-  }
-
-  // 手动领取与结算可能同时发生，按顺序查询并补领，避免重复提交同一种装扮。
-  function receiveDecorations(rewards) {
-    const request = decorationQueue.then(async () => {
-      const owned = await refreshDecorations();
-      const pending = rewards.filter((reward) => !claimedRewards[reward]);
-      if (!pending.length) return [];
-      const received = await claimDecorations(pending, owned);
-      pending.forEach((reward) => { claimedRewards[reward] = true; });
-      renderRewards();
-      return received ? pending : [];
-    });
-    decorationQueue = request.catch(() => {});
+    rewardQueue = request.catch(() => {});
     return request;
-  }
-
-  function claimError(error) {
-    return error?.response?.data?.msg || error?.data?.msg || "装扮领取失败，请稍后重试";
   }
 
   async function showResultReward(reward, rewardText) {
     const version = ++resultVersion;
     resultReward.style.display = claimedRewards[reward] ? "none" : "";
     if (claimedRewards[reward]) return;
-    if (decorationRewards[reward]) {
-      if (!User.isLogin()) {
-        resultReward.textContent = "登录后可在游戏菜单领取「" + rewardLabels[reward] + "」";
-        return;
-      }
-      resultReward.textContent = "正在领取「" + rewardLabels[reward] + "」…";
-      try {
-        const received = await receiveDecorations([reward]);
-        if (version !== resultVersion) return;
-        if (!received.length) {
-          resultReward.style.display = "none";
-          return;
-        }
-      } catch (error) {
-        if (version === resultVersion) resultReward.textContent = claimError(error);
-        return;
-      }
-    } else {
-      claimedRewards[reward] = true;
-      renderRewards();
+    if (!User.isLogin()) {
+      resultReward.textContent = "登录后可在游戏菜单领取「" + rewardLabels[reward] + "」";
+      return;
     }
-    resultReward.textContent = rewardText || "🎁 七周年奖励「" + rewardLabels[reward] + "」已发放到你的魔盒账号";
+    resultReward.textContent = "正在领取「" + rewardLabels[reward] + "」…";
+    const status = (await updateRewards([reward], true))[reward];
+    if (version !== resultVersion) return;
+    if (status.message) {
+      resultReward.textContent = "「" + rewardLabels[reward] + "」" + status.message;
+    } else if (status.received) {
+      resultReward.textContent = rewardText || "🎁 七周年奖励「" + rewardLabels[reward] + "」已发放到你的魔盒账号";
+    } else {
+      resultReward.style.display = "none";
+    }
   }
 
   async function openClaim(list, leave = false) {
     if (claiming) return;
-    const decorations = list.filter((reward) => decorationRewards[reward]);
-    if (decorations.length && !User.isLogin()) {
+    if (!User.isLogin()) {
       User.toLogin();
       return;
     }
     claiming = true;
-    closeConfirm.disabled = closeCancel.disabled = true;
+    claimBtn.disabled = closeConfirm.disabled = closeCancel.disabled = true;
     if (leave) closeConfirm.textContent = "领取中…";
-    const newlyClaimed = list.filter((reward) => !decorationRewards[reward]);
+    let result;
     try {
-      if (decorations.length) newlyClaimed.push(...await receiveDecorations(decorations));
-    } catch (error) {
-      toast(claimError(error));
-      return;
+      result = await updateRewards(list, true);
     } finally {
       claiming = false;
-      closeConfirm.disabled = closeCancel.disabled = false;
+      claimBtn.disabled = closeConfirm.disabled = closeCancel.disabled = false;
       if (leave) closeConfirm.textContent = "领取并返回";
     }
     if (!root.isConnected) return;
-    newlyClaimed.forEach((reward) => { claimedRewards[reward] = true; });
-    renderRewards();
-    if (leave) {
+    const newlyClaimed = list.filter((id) => result[id].received);
+    const failed = list.filter((id) => result[id].message);
+    if (leave && !failed.length) {
       window.location.href = "https://www.jx3box.com";
       return;
     }
-    if (!newlyClaimed.length) {
+    if (!newlyClaimed.length && !failed.length) {
       toast("这些奖励已经领取过啦");
       return;
     }
-    claimTitle.textContent = "奖励领取成功";
-    claimDesc.textContent = "已领取 " + newlyClaimed.map((reward) => rewardLabels[reward]).join("、") + "。";
+    const messages = [];
+    if (newlyClaimed.length) messages.push("已领取 " + newlyClaimed.map((id) => rewardLabels[id]).join("、") + "。");
+    for (const message of new Set(failed.map((id) => result[id].message))) {
+      const names = failed.filter((id) => result[id].message === message).map((id) => rewardLabels[id]);
+      messages.push("「" + names.join("、") + "」" + message + "。");
+    }
+    if (leave) {
+      returnOnly = true;
+      closeDesc.textContent = messages.join(" ");
+      closeConfirm.textContent = "直接返回";
+      return;
+    }
+    claimTitle.textContent = failed.length ? "奖励领取情况" : "奖励领取成功";
+    claimDesc.textContent = messages.join(" ");
+    claimConfirm.textContent = failed.length ? "知道了" : "收下啦~";
     claimOverlay.classList.add("show");
     claimOverlay.setAttribute("aria-hidden","false");
     setTimeout(function(){ claimConfirm.focus(); }, 80);
-    tone(680,.08,"sine",.02);
+    if (newlyClaimed.length) tone(680,.08,"sine",.02);
   }
   function closeClaim(){
     claimOverlay.classList.remove("show");
     claimOverlay.setAttribute("aria-hidden","true");
   }
-  claimConfirm.addEventListener("click", function(){
-    closeClaim();
-    toast("奖励已收下，记得在游戏里完成挑战哦～");
-    tone(820,.08,"sine",.02);
-  });
+  claimConfirm.addEventListener("click", closeClaim);
   rewardEls.forEach(function(el){
     var b = el.querySelector("b");
     function claimSingle(event){
@@ -474,17 +455,18 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       if(event.target !== b){ event.preventDefault(); event.stopPropagation(); }
     });
   });
-  $("#claimBtn").addEventListener("click", function(){
+  claimBtn.addEventListener("click", function(){
     var unclaimed = [1,2,3,4].filter(function(n){ return !claimedRewards[n]; });
     if(!unclaimed.length){ toast("四款游戏的奖励已经全部领取啦"); return; }
     openClaim(unclaimed);
   });
   renderRewards();
-  if (User.isLogin()) refreshDecorations().catch(() => {
-    // 初始查询失败时，点击领取会重新查询。
-  });
+  if (User.isLogin()) updateRewards([1,2,3,4]);
   var mobileBackBtn = $("#mobileBackBtn");
   mobileBackBtn.addEventListener("click", function(){
+    returnOnly = false;
+    closeDesc.textContent = leavePrompt;
+    closeConfirm.textContent = "领取并返回";
     closeOverlay.classList.add("show");
     closeOverlay.setAttribute("aria-hidden","false");
     closeCancel.focus();
@@ -495,6 +477,10 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     closeOverlay.setAttribute("aria-hidden","true");
   });
   closeConfirm.addEventListener("click", function(){
+    if (returnOnly) {
+      window.location.href = "https://www.jx3box.com";
+      return;
+    }
     openClaim([1,2,3,4].filter((reward) => !claimedRewards[reward]), true);
   });
 
