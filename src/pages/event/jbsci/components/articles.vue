@@ -1,232 +1,103 @@
+<script setup>
+import { computed, inject, shallowRef, watch } from "vue";
+import { useRoute } from "vue-router";
+import UserAvatar from "@/components/event/avatar.vue";
+import { useUsers } from "../useUsers";
+
+const props = defineProps({
+    data: { type: Object, required: true },
+    mobileYear: String,
+});
+const route = useRoute();
+const imgRoot = inject("__imgRoot");
+const years = computed(() => Object.keys(props.data).sort((a, b) => b - a));
+const selected = shallowRef();
+watch(
+    () => route.query.year,
+    (value) => (selected.value = years.value.includes(value) ? value : years.value[0]),
+    { immediate: true }
+);
+const year = computed(() => props.mobileYear || selected.value);
+const issues = computed(() => props.data[year.value] || []);
+const ids = computed(() => issues.value.flatMap((issue) => issue.articles.map((item) => item.author)));
+const { users, loading, failed, retry } = useUsers(ids);
+
+function navigateToSeason(number) {
+    document.getElementById(`m-season-${number}`)?.scrollIntoView({ behavior: "smooth" });
+}
+</script>
+
 <template>
-    <div class="m-articles">
-        <div class="m-filter">
+    <div :class="mobileYear ? 'journal-articles' : 'm-articles'">
+        <div v-if="!mobileYear" class="m-filter">
             <h3>YEAR</h3>
             <div class="m-filter-list">
-                <span
-                    v-for="item in year"
-                    :key="item"
-                    :class="{ active: filter.year === item }"
-                    @click="filter.year = item"
-                >
+                <span v-for="item in years" :key="item" :class="{ active: year === item }" @click="selected = item">
                     {{ item }}
                 </span>
             </div>
             <h3>SEASON</h3>
             <div class="m-filter-list">
-                <a v-for="item in season" :key="item" @click="navigateToSeason(item)">
-                    {{ item }}
+                <a v-for="issue in issues" :key="issue.number" @click="navigateToSeason(issue.number)">
+                    {{ issue.number }}
                 </a>
             </div>
         </div>
+        <button v-if="failed" type="button" class="journal-status" @click="retry">作者信息加载失败，点击重试</button>
         <div class="m-content">
-            <div :id="`m-season-${s}`" v-for="(season, s) in list" :key="s">
-                <div class="m-content-header" v-if="seasons[filter.year] && seasons[filter.year][s]">
-                    <img class="u-cover" :src="seasons[filter.year][s].img" />
+            <section v-for="issue in issues" :id="`m-season-${issue.number}`" :key="`${year}-${issue.number}`">
+                <div class="m-content-header">
+                    <img v-if="issue.img" class="u-cover" :src="issue.img" alt="" />
                     <div class="m-content-title">
-                        <h2>{{ seasons[filter.year][s].title }} SEASON {{ s }}</h2>
-                        <h3>{{ seasons[filter.year][s].title }}年度 第{{ s }}季 期刊</h3>
-                        <div class="u-desc">{{ seasons[filter.year][s].desc }}</div>
+                        <h2>{{ issue.title }} SEASON {{ issue.number }}</h2>
+                        <h3>{{ issue.title }}年度 第{{ issue.number }}季 期刊</h3>
+                        <div v-if="!mobileYear" class="u-desc">{{ issue.desc }}</div>
                     </div>
                 </div>
-                <div class="m-content-title">
+                <div v-if="!mobileYear" class="m-content-title">
                     <h2>ARTICLES</h2>
                     <h3>精选文章</h3>
                 </div>
-
                 <div class="m-content-list">
-                    <div class="m-item" v-for="item in season" :key="item.id">
-                        <a :href="showLink(item.link)" target="_blank" class="cover">
-                            <b class="u-year">{{ filter.year }}</b>
-                            <img class="u-img" :src="showImg({ ...item, year: filter.year }) || ''" />
-                            <i class="u-mark" :class="[`${item.type}`, { hasImg: item.img, coverYear }]">{{ s }}</i>
-                            <div class="u-title" v-html="getCoverTitle(item.title)"></div>
+                    <div class="m-item" v-for="item in issue.articles" :key="item.id">
+                        <a :href="item.href" :target="mobileYear ? null : '_blank'" class="cover">
+                            <b class="u-year">{{ year }}</b>
+                            <img v-if="item.cover" class="u-img" :src="item.cover" loading="lazy" alt="" />
+                            <i class="u-mark" :class="[item.type, { hasImg: item.img, coverYear: year > 2023 }]">
+                                {{ issue.number }}
+                            </i>
+                            <div class="u-title">{{ item.title }}</div>
                         </a>
-                        <a :href="xfLink(item.color)" target="_blank" class="m-xf" v-if="showIcon(item.color)">
-                            <img class="u-icon" :src="showIcon(item.color)" />
-                            <span>{{ showXf(item.color) }}</span>
+                        <a
+                            v-if="item.skillName"
+                            :href="item.skillLink"
+                            :target="mobileYear ? null : '_blank'"
+                            class="m-xf"
+                        >
+                            <img v-if="item.skillIcon" class="u-icon" :src="item.skillIcon" loading="lazy" alt="" />
+                            <span>{{ item.skillName }}</span>
                         </a>
                         <div class="info">
-                            <a :href="showLink(item.link)" target="_blank" class="u-title">
-                                <span>{{ getTextTitle(item.desc) }}</span>
-                                <img :src="`${__imgRoot}arr.svg`" />
+                            <a :href="item.href" :target="mobileYear ? null : '_blank'" class="u-title">
+                                <span>{{ item.headline }}</span>
+                                <img v-if="!mobileYear" :src="`${imgRoot}arr.svg`" alt="" />
                             </a>
-                            <a :href="users[item.author].link" v-if="users[item.author]" class="u-author">
-                                <user-avatar class="u-avatar" :src="users[item.author].avatar" :size="20" />
-                                <span>{{ users[item.author].name }}</span>
+                            <a :href="'/author/' + item.author" v-if="item.author" class="u-author">
+                                <UserAvatar :src="users[item.author]?.user_avatar" :size="mobileYear ? 15 : 20" />
+                                <span>{{
+                                    users[item.author]?.display_name || (loading ? "…" : "UID " + item.author)
+                                }}</span>
                             </a>
-                            <span class="u-desc">{{ getTextDesc(item.desc) }}</span>
+                            <span v-if="!mobileYear" class="u-desc">{{ item.summary }}</span>
                         </div>
                     </div>
                 </div>
-            </div>
+            </section>
+            <p v-if="!issues.length" class="journal-status">本年度暂无精选作品</p>
         </div>
     </div>
 </template>
 
-<script>
-import userAvatar from "@/components/event/avatar.vue";
-import { getUsers } from "@/service/event/topic";
-import { uniq, flatMapDeep, isObject, isArray, flatMap } from "lodash";
-import { __cdn } from "@/utils/config";
-import xf from "@jx3box/jx3box-data/data/xf/xf.json";
-export default {
-    name: "articles",
-    props: ["data"],
-    inject: ["__imgRoot"],
-    components: { userAvatar },
-    data: function () {
-        return {
-            sci: {},
-            cover: {},
-            seasons: {},
-            year: [],
-            filter: {
-                year: null,
-                season: 1,
-            },
-            users: {},
-            xf,
-            coverYear: false,
-        };
-    },
-    watch: {
-        data: {
-            deep: true,
-            immediate: true,
-            handler: function ({ sci, cover, season }) {
-                if (sci) {
-                    const list = this.resultArray(sci);
-                    this.sci = sci;
-                    this.seasons = season.reduce((acc, cur) => {
-                        const { power, icon } = cur;
-                        if (!acc[icon]) {
-                            acc[icon] = {};
-                        }
-                        acc[icon][power] = cur;
-                        return acc;
-                    }, {});
-                    this.cover = cover.reduce((acc, cur) => {
-                        if (cur.icon && acc[cur.icon]) {
-                            acc[cur.icon][cur.title] = cur.img;
-                        } else {
-                            acc[cur.icon] = {};
-                        }
-                        return acc;
-                    }, {});
-                    this.year = uniq(Object.keys(sci).sort((a, b) => b - a));
-                    this.filter.year = this.queryYear || this.year[0];
-                }
-            },
-        },
-        season: {
-            immediate: true,
-            deep: true,
-            handler: function (list) {
-                if (list.length) this.filter.season = list[0];
-            },
-        },
-        list: {
-            immediate: true,
-            deep: true,
-            handler: function (sci) {
-                this.loadUser(flatMap(sci));
-            },
-        },
-    },
-    computed: {
-        queryYear() {
-            return this.$route.query.year;
-        },
-        season() {
-            return (this.sci[this.filter.year] && Object.keys(this.sci[this.filter.year]).sort((a, b) => a - b)) || [];
-        },
-        list() {
-            return this.filter.year ? this.sci[~~this.filter.year] : {};
-        },
-    },
-    methods: {
-        loadUser(list) {
-            if (!list) return;
-            const users = uniq(list.map((item) => item.author).filter(Boolean)).join(",");
-            users &&
-                getUsers({ list: users }).then((res) => {
-                    this.users = res.data.data.reduce((acc, cur) => {
-                        acc[cur.ID] = {
-                            name: cur.display_name,
-                            avatar: cur.user_avatar,
-                            link: "/author/" + cur.ID,
-                        };
-                        return acc;
-                    }, {});
-                });
-        },
-        resultArray(obj) {
-            return (
-                flatMapDeep(obj, (value) => {
-                    if (isObject(value) && !isArray(value)) {
-                        return flatMapDeep(value);
-                    } else {
-                        return value;
-                    }
-                }) || []
-            );
-        },
-
-        activeXf(icon) {
-            return Object.keys(this.xf).find((key) => key.includes(icon));
-        },
-        xfLink(icon) {
-            return `/bps/?subtype=${this.activeXf(icon)}`;
-        },
-        showIcon(icon) {
-            if (!icon) return;
-            const id = this.activeXf(icon) ? this.xf[this.activeXf(icon)].id : "0";
-            return id ? __cdn + "design/vector/mount/" + id + ".svg" : "";
-        },
-        showXf(icon) {
-            return this.activeXf(icon) ? this.xf[this.activeXf(icon)].name : icon;
-        },
-        showImg({ type, img, year, bgcolor }) {
-            if (img) return img;
-            let cover = "";
-            if (year <= 2023) {
-                cover = this.cover["2023"][type];
-                this.coverYear = false;
-            } else {
-                this.coverYear = true;
-                let _cover = {};
-                if (!this.cover[this.filter.year]) {
-                    _cover = this.cover["2024"];
-                } else {
-                    _cover = this.cover[this.filter.year];
-                }
-                const school = (bgcolor && Object.keys(_cover).filter((item) => item.includes(bgcolor))[0]) || "通用";
-                cover = _cover[school];
-            }
-            return cover;
-        },
-        showLink(link) {
-            return "/" + link;
-        },
-        getCoverTitle(str) {
-            return str?.replace(/\|/g, "<br/>") || "JBSCI";
-        },
-        getTextTitle(str) {
-            return str?.split("|")?.[0] || "Unknown";
-        },
-        getTextDesc(str) {
-            return str?.split("|")?.[1] || "Unknown";
-        },
-        navigateToSeason(item) {
-            const targetElement = document.getElementById(`m-season-${item}`);
-            if (targetElement) {
-                targetElement.scrollIntoView({ behavior: "smooth" });
-            }
-        },
-    },
-};
-</script>
 <style lang="less">
 .m-articles {
     .pb(20px);
@@ -304,6 +175,7 @@ export default {
                         .size(100%);
                         .flex;
                         .fz(24px);
+                        white-space: pre-line;
                         gap: 5px;
                         flex-direction: column;
                         padding: 120px 10px 0 10px;

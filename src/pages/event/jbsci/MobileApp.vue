@@ -1,195 +1,106 @@
-<template>
-    <div class="p-event" :class="'v-' + page_name">
-        <CommonHeader :overlayEnable="true"></CommonHeader>
-        <div class="m-init" v-if="mark" @click="mark = false">
-            <div class="m-mark-title">
-                <p>JX3BOX SCIENCE</p>
-                <p>CATION INDEX</p>
-                <b class="u-button"> 探索JBSCI →</b>
-            </div>
-            <div class="m-scroll-pic">
-                <div class="scroll-track" :style="{ animationDuration: `${totalDuration}s` }">
-                    <img
-                        v-for="(img, index) in slider.concat(slider)"
-                        :key="index"
-                        :src="img"
-                        class="animate-image"
-                        alt="滚动图片"
-                    />
-                </div>
-            </div>
-        </div>
-        <template v-else>
-            <div class="p-event-content">
-                <h2 class="u-top">
-                    <img class="u-logo" src="@/assets/img/event/jbsci.svg" svg-inline />
-                    <b>JBSCI · JX3BOX SCIENCE CITATION INDEX</b>
-                </h2>
-                <div class="m-change" @click="toggleTab">
-                    <div class="u-type">
-                        {{ tabs[active].name }}
-                        <img class="u-svg" src="@/assets/img/event/change.svg" svg-inline />
-                    </div>
-                    <div>{{ active }}</div>
-                </div>
+<script setup>
+import { computed, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import AppSelectDrawer from "@/components/common/AppSelectDrawer.vue";
+import MobileHome from "./components/MobileHome.vue";
+import Articles from "./components/articles.vue";
+import MobileAuthors from "./components/MobileAuthors.vue";
+import About from "./components/footer.vue";
 
-                <component :is="tabs[active].component" :data="componentData" />
+const props = defineProps({ journal: Object, tab: String, failed: Boolean });
+defineEmits(["retry"]);
+const route = useRoute();
+const router = useRouter();
+const tabs = {
+    SLIDER: { label: "首页" },
+    ARTICLES: { label: "作品", title: "精选作品" },
+    AUTHORS: { label: "作者", title: "签约作者" },
+    ABOUT: { label: "关于", title: "关于 JBSCI" },
+};
+const active = computed(() => (props.tab === "INVITED" ? "AUTHORS" : props.tab));
+const years = computed(() => {
+    if (!props.journal) return [];
+    const { issues, directories } = props.journal;
+    const available = active.value === "AUTHORS" ? directories : issues;
+    return Object.keys(available).sort((a, b) => b - a);
+});
+const year = computed(() => (years.value.includes(route.query.year) ? route.query.year : years.value[0]));
+const yearOptions = computed(() => years.value.map((value) => ({ value, label: `${value}年度` })));
+const directory = computed(() => props.journal?.directories[year.value] || { special: [], members: [] });
+
+function toTab(tab) {
+    return { query: { ...route.query, tab, year: year.value } };
+}
+function changeYear(value) {
+    router.replace({ query: { ...route.query, year: value } });
+}
+watch([active, year], () => window.scrollTo({ top: 0, behavior: "instant" }));
+</script>
+
+<template>
+    <div class="jbsci-mobile">
+        <main>
+            <div class="journal-heading" :class="{ masthead: active === 'SLIDER' }">
+                <template v-if="active === 'SLIDER'">
+                    <p>JX3BOX SCIENCE CITATION INDEX</p>
+                    <h1>JBSCI<small>期刊</small></h1>
+                    <img class="journal-logo" src="@/assets/img/event/jbsci.svg" svg-inline />
+                </template>
+                <template v-else>
+                    <h1>{{ tabs[active].title }}</h1>
+                    <p>
+                        {{ active }}<template v-if="active !== 'ABOUT' && year">/{{ year }}</template>
+                    </p>
+                </template>
+                <AppSelectDrawer
+                    v-if="active !== 'ABOUT' && year"
+                    :key="active"
+                    title="选择年度"
+                    :model-value="year"
+                    :options="yearOptions"
+                    @change="changeYear"
+                >
+                    <button
+                        type="button"
+                        class="year-picker"
+                        aria-haspopup="dialog"
+                        :aria-label="`切换年度，当前 ${year} 年度`"
+                    >
+                        <span>{{ year }}年度 <img src="@/assets/img/event/change.svg" alt="" /></span>
+                    </button>
+                </AppSelectDrawer>
             </div>
-            <Footer />
-        </template>
+            <About v-if="active === 'ABOUT'" inline />
+            <button v-else-if="failed" type="button" class="journal-status" @click="$emit('retry')">
+                加载失败，点击重试
+            </button>
+            <p v-else-if="!journal" class="journal-status">加载中…</p>
+            <p v-else-if="!year" class="journal-status">暂无数据</p>
+            <MobileHome
+                v-else-if="active === 'SLIDER'"
+                :year="year"
+                :issues="journal.issues[year]"
+                :slider="journal.slider"
+                :directory="directory"
+                :articles-link="toTab('ARTICLES')"
+                :authors-link="toTab('AUTHORS')"
+            />
+            <Articles v-else-if="active === 'ARTICLES'" :data="journal.issues" :mobile-year="year" />
+            <MobileAuthors v-else :directory="directory" />
+        </main>
+        <nav class="journal-nav" aria-label="JBSCI 导航">
+            <RouterLink
+                v-for="(item, key) in tabs"
+                :key="key"
+                :to="toTab(key)"
+                :aria-current-value="active === key ? 'page' : 'false'"
+                :class="{ selected: active === key }"
+            >
+                {{ item.label }}
+            </RouterLink>
+        </nav>
     </div>
 </template>
-
-<script>
-const KEY = "jbsci";
-import { getTopic } from "@/service/event/topic";
-import { groupBy, mapValues } from "lodash";
-import { postStat } from "@jx3box/jx3box-common/js/stat";
-import { __imgPath } from "@/utils/config";
-import Footer from "./components/footer.vue";
-import ARTICLES from "./components/articles.vue";
-import AUTHORS from "./components/authors.vue";
-export default {
-    name: "App",
-    provide: {
-        __imgRoot: __imgPath + "topic/jbsci/",
-    },
-    data: function () {
-        return {
-            raw: [],
-            mark: false,
-
-            slider: [],
-            singleSpeed: 10, // 每张图片滚动耗时（秒）
-            totalDuration: 0, // 总动画时长
-
-            authors: [],
-            invited: [],
-            SCI: {},
-            season: [],
-            cover: [],
-
-            tabs: {
-                ARTICLES: {
-                    name: "精选作品",
-                    key: "ARTICLES",
-                    component: ARTICLES,
-                },
-
-                AUTHORS: {
-                    name: "作者",
-                    key: "AUTHORS",
-                    component: AUTHORS,
-                },
-            },
-
-            active: "ARTICLES",
-        };
-    },
-    components: { Footer, ARTICLES, AUTHORS },
-    computed: {
-        page_name: function () {
-            return this.$route.name;
-        },
-        data() {
-            let _data = {};
-            this.raw.forEach((item) => {
-                if (!item.subtype.includes("SCI") && !_data[item.subtype]) {
-                    _data[item.subtype] = [];
-                }
-                if (_data[item.subtype]) {
-                    _data[item.subtype].push(item);
-                }
-            });
-            Object.keys(_data).forEach((key) => {
-                _data[key] = _data[key].sort((a, b) => a.power - b.power);
-            });
-
-            const list = this.raw.filter((item) => item.subtype.includes("SCI"));
-            const groupedByYear = groupBy(list, (item) => item.subtype.replace("SCI", ""));
-            _data.SCI = mapValues(groupedByYear, (group) => {
-                return groupBy(group, "icon");
-            });
-            return _data;
-        },
-        linkKey() {
-            return this.$route.query.tab;
-        },
-        componentData() {
-            const _data = {
-                ARTICLES: {
-                    sci: this.SCI,
-                    season: this.season,
-                    cover: this.cover,
-                },
-                AUTHORS: this.authors,
-            };
-            return _data[this.active];
-        },
-        nextTabKey() {
-            const tabKeys = Object.keys(this.tabs);
-            const currentIndex = tabKeys.findIndex((key) => key === this.active);
-            return tabKeys[(currentIndex + 1) % tabKeys.length];
-        },
-    },
-    watch: {
-        linkKey: {
-            immediate: true,
-            handler(val) {
-                if (val && this.tabs[val]) {
-                    this.mark = false;
-                    this.active = val;
-                    this.active_name = this.tabs[val].name;
-                }
-            },
-        },
-        slider: {
-            handler(newVal) {
-                if (newVal.length) {
-                    this.totalDuration = this.singleSpeed * newVal.length;
-                }
-            },
-            immediate: true,
-        },
-        active(newVal, oldVal) {
-            if (newVal !== oldVal) {
-                this.$router.push({
-                    query: { ...this.$route.query, tab: newVal },
-                });
-            }
-        },
-    },
-    methods: {
-        init() {
-            getTopic(KEY).then((res) => {
-                this.raw = res.data.data.map((item) => {
-                    if (item.link) item.type = item.link.split("/")[0];
-                    return item;
-                });
-                const { slider, authors, year_groups, SCI, season, cover } = this.data;
-                this.slider = slider.map((item) => item.img) || [];
-                this.authors = year_groups?.length ? year_groups : authors;
-                this.invited = authors;
-                this.SCI = SCI;
-                this.season = season;
-                this.cover = cover;
-            });
-        },
-
-        toggleTab() {
-            const nextKey = this.nextTabKey;
-            this.active = nextKey;
-            this.active_name = this.tabs[nextKey].name;
-        },
-    },
-    mounted() {
-        this.init();
-    },
-    created: function () {
-        postStat("event", "jbsci");
-    },
-};
-</script>
 
 <style lang="less">
 @import "~@/assets/css/event/jbsci/mobile.less";

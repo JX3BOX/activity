@@ -1,71 +1,36 @@
+<script setup>
+defineProps({ active: String });
+const tabs = [
+    { name: "精选作品", label: "ARTICLES" },
+    { name: "签约作者", label: "AUTHORS" },
+];
+</script>
+
 <template>
     <div class="m-tabs">
         <div class="title">JBSCI<i>·</i>JX3BOX SCIENCE CITATION INDEX</div>
         <div class="logo">
-            <img class="u-logo" src="@/assets/img/event/jbsci.svg" svg-inline @click="change('SLIDER')" />
+            <img
+                class="u-logo"
+                src="@/assets/img/event/jbsci.svg"
+                svg-inline
+                @click="$router.push({ query: { tab: 'SLIDER' } })"
+            />
         </div>
         <div class="tabs">
             <span
                 class="u-tab"
                 :class="{ active: active == item.label }"
-                v-for="(item, i) in tabs"
-                :key="i"
-                @click="change(item.label)"
+                v-for="item in tabs"
+                :key="item.label"
+                @click="$router.push({ query: { tab: item.label } })"
             >
                 {{ item.label }}<i>{{ item.name }}</i>
             </span>
         </div>
     </div>
 </template>
-<script>
-export default {
-    name: "Tabs",
-    emits: ["update"],
-    data: function () {
-        return {
-            tabs: [
-                { name: "精选作品", label: "ARTICLES" },
-                // { name: "特约作者", label: "INVITED" },
-                { name: "签约作者", label: "AUTHORS" },
-            ],
-            active: "SLIDER",
-        };
-    },
-    computed: {
-        key() {
-            return this.$route.query.tab;
-        },
-    },
-    methods: {
-        change(name) {
-            this.active = name;
-        },
-    },
-    watch: {
-        key: {
-            immediate: true,
-            handler: function () {
-                const key = {
-                    ARTICLES: "ARTICLES",
-                    AUTHORS: "AUTHORS",
-                    INVITED: "INVITED",
-                };
-                this.active = key[this.key] || "SLIDER";
-            },
-        },
-        active() {
-            this.$emit("update", this.active);
-            const key = {
-                SLIDER: "SLIDER",
-                ARTICLES: "ARTICLES",
-                AUTHORS: "AUTHORS",
-                INVITED: "INVITED",
-            };
-            this.$router.push({ query: { tab: key[this.active] } });
-        },
-    },
-};
-</script>
+
 <style lang="less">
 .m-tabs {
     .flex;
