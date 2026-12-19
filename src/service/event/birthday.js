@@ -1,6 +1,4 @@
 import { $cms, $pay, $next } from "@jx3box/jx3box-common/js/api";
-import axios from "axios";
-import { __cdn } from "@/utils/config";
 
 // 检查用户是否拥有该勋章
 function medalCheck(params) {
@@ -14,41 +12,15 @@ function medalReceive(data, options) {
     return $cms(options).post("/api/cms/user/medal/receive", data);
 }
 
-// 领取流水和实际持有的物品可能不同，七周年按个人中心的持有列表确认到账。
-export function getMyMedals() {
-    return $cms({ mute: true }).get("/api/cms/user/medal");
+// 与首页和个人中心共用同一份节日贺卡领取记录。
+export function getBirthdayCardHistory() {
+    return $pay({ mute: true }).get("/api/event/trigger/history", { params: { _no_page: 1 } });
 }
 
-export function getMyDecorations(val) {
-    return $cms({ mute: true }).get("/api/cms/user/decoration", { params: { val } });
-}
-
-export function getMedalCatalog() {
-    return $cms({ mute: true }).get("/api/cms/config/medal", { params: { type: "user", _no_page: 1 } });
-}
-
-export function getAvatarCatalog() {
-    return $cms({ mute: true }).get("/api/cms/config/avatar");
-}
-
-export function getSkinCatalog() {
-    return axios.get(__cdn + "design/skin/index.json");
-}
-
-export function getHonorCatalog() {
-    return $cms({ mute: true }).get("/api/cms/config/honor", { params: { _no_page: 1 } });
-}
-
-export function getMyHonors() {
-    return $cms({ mute: true }).get("/api/cms/user/honor", { params: { _no_page: 1 } });
-}
-
-export function getBirthdayCardSetting(key) {
-    return $cms({ mute: true }).get("/api/cms/config", { params: { key } });
-}
-
-export function getBirthdayCard(id) {
-    return $pay({ mute: true }).get(`/api/event/${id}/info`);
+export function getFestivalSettings() {
+    return $cms({ mute: true }).get("/api/cms/config", {
+        params: { key: "festival_id,festival_enable,festival_test" },
+    });
 }
 
 export function triggerBirthdayCard(id) {

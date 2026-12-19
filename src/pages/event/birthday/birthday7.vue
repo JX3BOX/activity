@@ -119,21 +119,13 @@
             </div>
             <div class="close-overlay" id="closeOverlay" aria-hidden="true">
                 <div class="close-card" role="dialog" aria-modal="true" aria-labelledby="closeTitle">
-                    <span class="claim-kicker">LEAVE THE PARK?</span>
+                    <span class="close-kicker">LEAVE THE PARK?</span>
                     <h2 id="closeTitle">返回魔盒首页？</h2>
                     <p id="closeDesc">是否直接领取所有奖励后返回魔盒首页？</p>
                     <div class="close-actions">
                         <button class="close-cancel" id="closeCancel" type="button">先不返回</button>
                         <button class="close-confirm" id="closeConfirm" type="button">领取并返回</button>
                     </div>
-                </div>
-            </div>
-            <div class="claim-overlay" id="claimOverlay" aria-hidden="true">
-                <div class="claim-card" role="dialog" aria-modal="true" aria-labelledby="claimTitle">
-                    <span class="claim-kicker">7TH ANNIVERSARY</span>
-                    <h2 id="claimTitle">奖励领取成功</h2>
-                    <p id="claimDesc"></p>
-                    <button class="claim-confirm" id="claimConfirm" type="button">收下啦~</button>
                 </div>
             </div>
             <aside class="rule-card" aria-label="规则说明">
