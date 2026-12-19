@@ -1,0 +1,297 @@
+.birthday7.is-mobile {
+    --column-width: 520px;
+    --gutter: 12px;
+    --top-inset: env(safe-area-inset-top, 0px);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: calc(8px + var(--top-inset)) var(--gutter) calc(18px + env(safe-area-inset-bottom, 0px));
+    background-color: #8e86c9;
+
+    .stage, .rule-card, .mobile-footer-logo {
+        position: relative;
+        width: 100%;
+        max-width: var(--column-width);
+    }
+    .stage {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        height: auto;
+        min-height: 0;
+        overflow: visible;
+        transform: none;
+        z-index: auto;
+    }
+    .title-art, .event-title, .brand, .side-user {
+        display: none;
+    }
+    .site-header {
+        position: relative;
+        display: flex;
+        align-items: center;
+        z-index: 100;
+        width: 100%;
+        height: 54px;
+        gap: 8px;
+        padding: 0 10px;
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, .24);
+        border-radius: 18px;
+        background: linear-gradient(180deg, rgba(64, 45, 128, .66), rgba(43, 29, 94, .52));
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2);
+    }
+    .mobile-back-btn, .mobile-switch-btn {
+        display: grid;
+        place-items: center;
+        flex: none;
+        color: inherit;
+        border: 1px solid rgba(255, 255, 255, .28);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, .14);
+    }
+    .mobile-back-btn { width: 38px; height: 38px; }
+    .back-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .mobile-game-title {
+        display: block;
+        flex: 1;
+        min-width: 0;
+        text-align: center;
+        font-size: 16px;
+        font-weight: 800;
+    }
+    .mobile-switch-btn { height: 34px; padding: 0 12px; font-size: 11px; font-weight: 800; }
+
+    // 菜单紧贴标题栏，短屏可在抽屉内滚动领取全部礼物。
+    .mobile-menu-backdrop, .sidebar { display: none; }
+    &.mobile-menu-open .mobile-menu-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 80;
+        background: rgba(20, 12, 42, .5);
+    }
+    &.mobile-menu-open .sidebar {
+        position: absolute;
+        display: block;
+        z-index: 95;
+        top: 62px;
+        left: 0;
+        width: 100%;
+        height: auto;
+        max-height: calc(100vh - 82px - var(--top-inset));
+        max-height: calc(100dvh - 82px - var(--top-inset));
+        padding: 10px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-radius: 16px;
+        background: rgba(53, 37, 105, .97);
+        box-shadow: 0 24px 60px -20px rgba(18, 10, 44, .8);
+    }
+    .side-menu { display: grid; gap: 8px; padding: 0; }
+    .side-item {
+        position: relative;
+        display: flex;
+        height: 64px;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        border: 1px solid rgba(255, 255, 255, .2);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, .08);
+    }
+    .side-item.active { background: linear-gradient(105deg, #a563d6, #bb6eb9); }
+    .side-icon { flex: 0 0 46px; width: 46px; height: 46px; }
+    .side-icon img { width: 100%; height: 100%; }
+    .side-copy { position: static; flex: 1; gap: 5px; padding-right: 66px; }
+    .side-copy strong { font-size: 14px; }
+    .side-copy small { font-size: 10px; }
+    .reward-claim { pointer-events: none; }
+    .reward-claim b {
+        position: absolute;
+        top: 50%;
+        right: 10px;
+        transform: translateY(-50%);
+        justify-content: center;
+        min-width: 58px;
+        height: 28px;
+        padding: 0 8px;
+        border-radius: 8px;
+        background: linear-gradient(#fff0b8, #ffde8f);
+        color: #8d5b31;
+        font-size: 10px;
+        pointer-events: auto;
+    }
+    .reward-claim.claimed b { background: #d9d6e0; color: #776e84; }
+    .claim-btn {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        height: 46px;
+        margin-top: 6px;
+        border-radius: 12px;
+        background: linear-gradient(#fff2b9, #ffe29a);
+    }
+    .claim-btn img { display: none; }
+    .claim-btn .claim-label { display: block; transform: none; color: #8a5d35; font-size: 14px; }
+
+    .live-card {
+        position: relative;
+        z-index: auto;
+        width: 100%;
+        height: auto;
+        padding: 8px;
+        border-radius: 20px;
+        transform: none;
+        backdrop-filter: none;
+    }
+    .game-stage { width: 100%; height: auto; border-radius: 15px; }
+    .game-footer {
+        height: auto;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding: 8px 2px 2px;
+    }
+    .progress-meta { font-size: 10px; }
+    .footer-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+    .action-btn { width: 100%; min-width: 0; height: 44px; padding: 0 12px; font-size: 13px; }
+    .action-btn svg { width: 18px; height: 18px; }
+    .rule-card {
+        z-index: 1;
+        height: auto;
+        min-height: 0;
+        padding: 11px 13px;
+        border-radius: 12px;
+    }
+    .rule-head { font-size: 11px; }
+    .rule-card p { font-size: 11px; line-height: 1.6; }
+    .mobile-footer-logo {
+        z-index: 1;
+        display: flex;
+        justify-content: center;
+        margin-top: auto;
+        padding-top: 18px;
+        opacity: .32;
+    }
+    .mobile-footer-logo img { display: block; width: 176px; height: 47px; }
+    .bg-particles { position: fixed; inset: 0; pointer-events: none; }
+
+    .mobile-bonk-stage { aspect-ratio: 3 / 4; }
+    .bonk-grid {
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(4, 1fr);
+        gap: 3px;
+        padding: 3px;
+        background: #fffdf8;
+    }
+    .bonk-cell { border-radius: 9px; background: #fff6e5; }
+    .bonk-hole { background: radial-gradient(ellipse at 50% 15%, #654e64, #a68ca2 65%, #dcc7c7); }
+    .bonk-tag { font-size: 8px; padding: 2px 5px; }
+    .bonk-meter { top: 32%; height: 5px; }
+    .bonk-float { font-size: 22px; }
+
+    .mobile-mine-stage, .mobile-link-stage { aspect-ratio: 560 / 880; }
+    .route-svg, .link-path { width: 100%; height: 100%; }
+    .map-game.map-shake .map-canvas { animation: none; }
+    .runner { width: 48px; height: 48px; }
+    .mine-touch-controls {
+        position: absolute;
+        z-index: 24;
+        inset: auto 10px 10px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        pointer-events: none;
+    }
+    .mine-hud { top: 6px; right: 6px; }
+    .mine-hud span { font-size: 10px !important; }
+    .dash-hint { inset: 8px auto auto 8px; padding: 4px 7px; }
+    .goal-warning { padding: 12px; }
+    .goal-warning-card { width: 100%; padding: 18px; }
+    .goal-warning-card h3 { font-size: 16px; }
+
+    // 棋盘与连线 SVG 共用 560 × 880 坐标系，格子为 100 × 100，间隔为 8。
+    .link-board {
+        grid-template-columns: repeat(5, 1fr);
+        grid-template-rows: repeat(8, 1fr);
+        width: percentage((532 / 560));
+        height: percentage((856 / 880));
+        gap: percentage((8 / 856)) percentage((8 / 532));
+    }
+    .link-cell { width: auto; height: auto; }
+    .pet-tile { border-radius: 12px; border-width: 2px; }
+
+    .puzzle-wrap { flex-direction: column; height: auto; gap: 6px; padding: 5px; }
+    .puzzle-board { flex: none; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 10px; }
+    .puzzle-pile {
+        position: relative;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 330 / 262;
+        overflow: hidden;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, .5);
+    }
+    .puzzle-pile-label {
+        position: absolute;
+        display: block !important;
+        z-index: 35;
+        inset: 5px auto auto 6px;
+        padding: 2px 5px;
+        border-radius: 6px;
+        color: #84689a;
+        background: rgba(246, 238, 255, .92);
+        font-size: 9px;
+        text-shadow: none;
+    }
+    .puzzle-pile .puzzle-piece { width: 45%; height: auto; aspect-ratio: 150 / 130; border-radius: 7px; }
+
+    .toast, .toast.show {
+        position: fixed;
+        z-index: 220;
+        inset: calc(70px + var(--top-inset)) auto auto 50%;
+        max-width: calc(100% - 32px);
+        padding: 6px 12px;
+        transform: translateX(-50%);
+        border-radius: 10px;
+        font-size: 11px;
+        text-align: center;
+    }
+    .ambush-layer, .rules-overlay, .result-overlay, .close-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 200;
+        padding: 14px;
+    }
+    .ambush-layer:not(.show) { visibility: hidden; }
+    .ambush-layer {
+        background: rgba(30, 37, 29, .72);
+        backdrop-filter: blur(7px);
+        touch-action: none;
+    }
+    .ambush-card, .rules-card, .result-card, .close-card {
+        width: 100%;
+        max-width: 390px;
+        max-height: calc(100vh - 28px);
+        max-height: calc(100dvh - 28px);
+        overflow: auto;
+        padding: 22px 18px;
+    }
+    .ambush-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        max-width: 380px;
+        aspect-ratio: 1;
+        pointer-events: none;
+    }
+    .ambush-card .bandit-btn { width: 92px; height: 92px; pointer-events: auto; }
+    .ambush-card h3, .rules-card h2, .result-card h2, .close-card h2 { font-size: 22px; }
+    .rules-card p { font-size: 12px; }
+    .rules-start, .rules-never { height: 44px; }
+}

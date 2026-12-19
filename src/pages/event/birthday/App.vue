@@ -1,7 +1,6 @@
 <template>
     <!-- 周年专题页 -->
     <div class="p-event birthday" :class="'v-' + page_name">
-        <CommonHeader :overlayEnable="true"></CommonHeader>
         <transition name="fade" mode="out-in">
             <router-view class="c-birthday"></router-view>
         </transition>
@@ -35,7 +34,6 @@ export default {
 @import "~@/assets/css/event/common/animation.less";
 
 .birthday {
-    padding-top: @header-height;
     position: relative;
     .scrollbar();
     box-sizing: border-box;

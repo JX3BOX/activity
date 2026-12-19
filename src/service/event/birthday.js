@@ -8,20 +8,35 @@ function medalCheck(params) {
 }
 
 // 领取生日勋章
-function medalReceive(data) {
-    return $cms().post("/api/cms/user/medal/receive", data);
+function medalReceive(data, options) {
+    return $cms(options).post("/api/cms/user/medal/receive", data);
+}
+
+// 与首页和个人中心共用同一份节日贺卡领取记录。
+export function getBirthdayCardHistory() {
+    return $pay({ mute: true }).get("/api/event/trigger/history", { params: { _no_page: 1 } });
+}
+
+export function getFestivalSettings() {
+    return $cms({ mute: true }).get("/api/cms/config", {
+        params: { key: "festival_id,festival_enable,festival_test" },
+    });
+}
+
+export function triggerBirthdayCard(id) {
+    return $pay({ mute: true }).get(`/api/event/${id}/trigger`);
 }
 
 // 检查用户是否拥有某装扮
-function decorationCheck(params) {
-    return $cms().get("/api/cms/user/decoration/check", {
+function decorationCheck(params, options) {
+    return $cms(options).get("/api/cms/user/decoration/check", {
         params,
     });
 }
 
 // 领取某个装扮
-function decorationReceive(data) {
-    return $cms().post("/api/cms/user/decoration/receive", data);
+function decorationReceive(data, options) {
+    return $cms(options).post("/api/cms/user/decoration/receive", data);
 }
 
 // 领取会员
