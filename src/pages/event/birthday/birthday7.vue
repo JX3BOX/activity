@@ -92,21 +92,18 @@
                         </div>
                         <div class="footer-actions" id="footerActions"></div>
                     </footer>
+                    <div class="rules-overlay" id="rulesOverlay" aria-hidden="true">
+                        <div class="rules-card" role="dialog" aria-labelledby="rulesTitle">
+                            <span class="rules-kicker">HOW TO PLAY</span>
+                            <h2 id="rulesTitle">规则说明</h2>
+                            <p id="rulesBody"></p>
+                            <button class="rules-start" id="rulesStart" type="button">开始游戏</button>
+                        </div>
+                    </div>
                 </section>
             </div>
 
             <div class="toast" id="toast" role="status" aria-live="polite"></div>
-            <div class="rules-overlay" id="rulesOverlay" aria-hidden="true">
-                <div class="rules-card" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
-                    <span class="rules-kicker">HOW TO PLAY</span>
-                    <h2 id="rulesTitle">规则说明</h2>
-                    <p id="rulesBody"></p>
-                    <div class="rules-actions">
-                        <button class="rules-start" id="rulesStart" type="button">开始游戏</button>
-                        <button class="rules-never" id="rulesNever" type="button">不再提醒</button>
-                    </div>
-                </div>
-            </div>
             <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
             <div class="result-overlay" id="resultOverlay" aria-hidden="true">
                 <div class="result-card" role="dialog" aria-modal="true" aria-labelledby="resultTitle">

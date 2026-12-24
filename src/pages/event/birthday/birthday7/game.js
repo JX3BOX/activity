@@ -56,7 +56,6 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
   var rulesTitle = $("#rulesTitle");
   var rulesBody = $("#rulesBody");
   var rulesStart = $("#rulesStart");
-  var rulesNever = $("#rulesNever");
   var rulesSuppressed = false;
   try { rulesSuppressed = localStorage.getItem("jx3_anniversary_rules_hidden") === "1"; } catch(e){}
   var resultOverlay = $("#resultOverlay");
@@ -263,17 +262,14 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     rulesBody.textContent = RULES[n];
     rulesOverlay.classList.add("show");
     rulesOverlay.setAttribute("aria-hidden","false");
-    document.body.classList.add("rules-open");
-    setTimeout(function(){ if(rulesStart) rulesStart.focus(); }, 80);
+    rulesStart.focus({ preventScroll: true });
   }
   function closeRules(){
     rulesOverlay.classList.remove("show");
     rulesOverlay.setAttribute("aria-hidden","true");
-    document.body.classList.remove("rules-open");
     buildGame();
   }
-  if(rulesStart) rulesStart.addEventListener("click", closeRules);
-  if(rulesNever) rulesNever.addEventListener("click", function(){
+  if(rulesStart) rulesStart.addEventListener("click", function(){
     rulesSuppressed = true;
     try { localStorage.setItem("jx3_anniversary_rules_hidden","1"); } catch(e){}
     closeRules();
@@ -1932,7 +1928,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     if (ghost) ghost.remove();
     try { pageBgm.pause(); pageBgm.src = ""; } catch (e) {}
     if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
-    document.body.classList.remove("rules-open", "mine-ambush-lock");
+    document.body.classList.remove("mine-ambush-lock");
     document.documentElement.classList.remove("mine-ambush-lock");
     if (gameStage) gameStage.innerHTML = "";
     if (footerActions) footerActions.innerHTML = "";

@@ -461,9 +461,9 @@ button:focus-visible{outline:3px solid rgba(132,102,224,.7);outline-offset:3px;}
 .boost-ring circle{stroke-width:6.5;}
 .boost-track{stroke-width:5!important;}
 
-.rules-overlay{position:absolute;inset:0;z-index:190;display:grid;place-items:center;padding:24px;background:rgba(38,25,70,.55);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .2s ease;}
+.rules-overlay{position:absolute;inset:0;border-radius:inherit;z-index:2;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);display:grid;place-items:center;padding:24px;background:rgba(38,25,70,.55);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .2s ease;}
 .rules-overlay.show{opacity:1;pointer-events:auto;}
-.rules-card{width:470px;max-height:80vh;overflow:auto;padding:28px 30px 24px;border-radius:24px;text-align:center;background:radial-gradient(120% 100% at 50% 0%,#fffdf9,#f7efff 64%,#f3e5ff);border:1px solid rgba(255,255,255,.95);box-shadow:0 30px 70px -24px rgba(40,20,70,.65);}
+.rules-card{width:470px;max-height:100%;overflow:auto;padding:28px 30px 24px;border-radius:24px;text-align:center;background:radial-gradient(120% 100% at 50% 0%,#fffdf9,#f7efff 64%,#f3e5ff);border:1px solid rgba(255,255,255,.95);box-shadow:0 30px 70px -24px rgba(40,20,70,.65);}
 .rules-kicker{font-family:"Baloo 2",sans-serif;font-size:10px;font-weight:800;letter-spacing:.24em;color:#a585c4;}
 .rules-card h2{margin:9px 0 9px;font-size:24px;font-weight:900;color:#5b3f7d;letter-spacing:.04em;}
 .rules-card p{margin:0 0 18px;font-size:13px;line-height:1.85;color:#806c96;text-align:left;}
@@ -484,15 +484,13 @@ button:focus-visible{outline:3px solid rgba(132,102,224,.7);outline-offset:3px;}
 .mine-stick-knob{position:absolute;left:50%;top:50%;width:46px;height:46px;border-radius:50%;margin:-23px 0 0 -23px;background:radial-gradient(circle at 35% 28%,#fffdf1,#ffdc9b 60%,#e8a95e);border:2px solid rgba(255,255,255,.8);box-shadow:0 6px 12px rgba(20,30,20,.35);transition:transform .05s linear;}
 .mine-boost-btn{width:74px;height:74px;border-radius:50%;border:3px solid rgba(255,255,255,.8);background:linear-gradient(145deg,#ffd76d,#ff9a6d);color:#7b3f26;font-size:13px;font-weight:900;letter-spacing:.08em;box-shadow:0 8px 18px -8px rgba(60,25,10,.55),0 0 0 5px rgba(255,200,90,.22);pointer-events:auto;touch-action:none;}
 .mine-boost-btn:active{transform:scale(.94);}
-.rules-actions{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;}
-.rules-never{height:42px;min-width:112px;padding:0 18px;border-radius:999px;border:1px solid rgba(117,89,159,.25);background:rgba(255,255,255,.55);color:#735a92;font-size:13px;font-weight:800;}
 
 .mine-boost-btn{display:flex!important;align-items:center!important;justify-content:center!important;color:#fff!important;padding:0!important;}
 .mine-boost-btn .mine-boost-icon{display:block!important;width:31px!important;height:31px!important;fill:#fff!important;color:#fff!important;pointer-events:none!important;}
 
 .bandit-team{will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;}
 
-.result-overlay,.close-overlay,.rules-overlay{position:fixed!important;inset:0!important;}
+.result-overlay,.close-overlay{position:fixed!important;inset:0!important;}
 
 /* 拼图碎片已改用单块素材 puzzle-N.jpg，直接 1:1 铺满，不再按整图雪碧缩放 */
 .puzzle-piece,
@@ -619,6 +617,7 @@ button:focus-visible{outline:3px solid rgba(132,102,224,.7);outline-offset:3px;}
     .mobile-menu-backdrop, .mobile-switch-btn, .mobile-footer-logo { display: none; }
 
     .live-card {
+        position: relative;
         padding: clamp(12px, 1.35vw, 26px);
         border: 1px solid rgba(255,255,255,.92);
         border-radius: clamp(20px, 1.8vw, 34px);
@@ -836,11 +835,10 @@ button:focus-visible{outline:3px solid rgba(132,102,224,.7);outline-offset:3px;}
 }
 
 // The anniversary router scrolls inside its own viewport.
-body.rules-open .birthday.v-birthday7,
 body.mine-ambush-lock .birthday.v-birthday7 {
     overflow: hidden;
 }
-.birthday7:has(> .rules-overlay.show, > .result-overlay.show, > .close-overlay.show) {
+.birthday7:has(> .result-overlay.show, > .close-overlay.show) {
     z-index: 602; // above CommonHeader
 }
 
