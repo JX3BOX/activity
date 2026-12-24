@@ -15,9 +15,13 @@
                     <button class="mobile-back-btn" id="mobileBackBtn" type="button" aria-label="返回" aria-haspopup="dialog" aria-controls="closeOverlay">
                         <svg class="back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
                     </button>
-                    <a class="brand" :href="root" aria-label="返回剑网3魔盒首页">
-                        <img class="brand-logo" :src="asset(`ui/logo.svg`)" alt="剑网3魔盒" />
-                    </a>
+                    <div class="brand">
+                        <a class="brand-home" :href="root" aria-label="魔盒七周年，返回剑网3魔盒首页">
+                            <img class="brand-logo" :src="asset(`ui/logo.svg`)" alt="" />
+                            <span>魔盒<em>七</em>周年</span>
+                        </a>
+                        <router-link class="brand-history" :to="{ name: 'birthday5' }">往年回顾 · 五周年</router-link>
+                    </div>
                     <div class="event-title">
                         <span class="event-line"></span><span class="event-star">✦</span><span>魔盒七周年庆主题乐园</span><span class="event-star">✦</span><span class="event-line"></span>
                     </div>
@@ -163,7 +167,7 @@ function decodeJwtPayload(token) {
 }
 
 // dev-only：本地联调时用 URL 参数一键写入登录态（仅 development 生效）
-// 用法：/event/birthday?game=4&__token=<JWT>&avatar=<头像URL>#/7
+// 用法：/event/birthday?__token=<JWT>&avatar=<头像URL>#/7?tab=4
 function applyDevLogin() {
     if (process.env.NODE_ENV !== "development") return;
     try {
@@ -273,7 +277,12 @@ export default {
         this.refreshUser();
     },
     mounted() {
-        initGames();
+        this.switchGame = initGames(Number(this.$route.query.tab), (tab) => {
+            this.$router.replace({ query: { ...this.$route.query, tab } });
+        });
+    },
+    beforeRouteUpdate(to, from) {
+        if (to.query.tab !== from.query.tab) this.switchGame(Number(to.query.tab));
     },
     beforeUnmount() {
         destroyGames();
