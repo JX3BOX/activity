@@ -23,7 +23,8 @@ import * as ElementPlusIconsVue from "@element-plus/icons-vue";
 // 全局过滤器
 import * as filters from "@/utils/filters.js";
 
-
+const viewport = document.querySelector('meta[name="viewport"]');
+if (viewport) viewport.content = "width=device-width, initial-scale=1, viewport-fit=cover";
 
 const app = createApp(App);
 app.use(router);

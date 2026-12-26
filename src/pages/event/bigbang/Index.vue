@@ -1,7 +1,23 @@
 <template>
+    <main v-if="mobile" class="m-bigbang-mobile" :style="year && { backgroundImage: `url(${getYearImgUrl('bg.jpg')})` }">
+        <MobileHeader v-if="year" :year="year" :years="mobileYears" :tip="tip" @change="onChange" />
+        <div v-if="loading" class="m-bigbang-status" role="status">加载中…</div>
+        <button v-else-if="failed" type="button" class="m-bigbang-status" @click="retry">加载失败，点击重试</button>
+        <ol v-else-if="eventList.length" class="m-bigbang-list">
+            <MobileEventCard
+                v-for="(item, index) in eventList"
+                :key="item.id"
+                :item="item"
+                :rank="index + 1"
+                :href="postLink(item.link_user_id)"
+                @vote="vote"
+            />
+        </ol>
+        <img v-else class="m-bigbang-empty" :src="getImgUrl('null.png')" alt="暂无事件" />
+    </main>
     <div
+        v-else
         class="events-page"
-        :class="{ isMiniProgram }"
         v-loading="loading"
         :style="{ backgroundImage: `url(${getYearImgUrl('bg.jpg')})` }"
     >
@@ -11,8 +27,8 @@
             <div class="events-page__header-year">
                 <img :src="getYearImgUrl('year.png')" :alt="year" />
                 <el-dropdown trigger="click" placement="bottom-start" @command="onChange">
-                    <span class="u-change" @click.stop="clickChange"></span>
-                    <template #dropdown v-if="!changeVisible">
+                    <span class="u-change"></span>
+                    <template #dropdown>
                         <el-dropdown-menu>
                         <el-dropdown-item v-for="(item, index) in list" :key="index" :command="item.year">
                             <span>{{ item.year }}</span>
@@ -27,7 +43,7 @@
         <!-- 内容区域 -->
         <div class="events-page__content">
             <!-- 羊皮纸提示 -->
-            <div class="events-page__tip" v-html="tip"></div>
+            <div class="events-page__tip">{{ tip }}</div>
 
             <!-- 卷轴列表 -->
             <div class="events-page__scroll">
@@ -64,7 +80,7 @@
                                     <div class="u-btn u-btn--voted" v-if="item.disabled" @click.stop.prevent>
                                         已投票
                                     </div>
-                                    <div class="u-btn u-btn--vote" @click="(e) => vote(item, e)" v-else>
+                                    <div class="u-btn u-btn--vote" @click.stop.prevent="vote(item)" v-else>
                                         喜欢！吃瓜！
                                     </div>
                                     <div class="u-count">人气: {{ item.amount }}</div>
@@ -100,21 +116,6 @@
                 </template>
             </el-dropdown>
         </div>
-        <el-drawer class="m-bigbang-drawer" v-model:visible="changeVisible" direction="btt" :with-header="false">
-            <div class="m-drawer">
-                <div class="u-item">切换年份</div>
-                <span
-                    v-for="(item, i) in list"
-                    :key="i"
-                    class="u-item"
-                    :class="{ active: item.year === year }"
-                    @click="onChange(item.year)"
-                >
-                    {{ item.year }}
-                </span>
-                <div class="u-item" @click="changeVisible = false">取消</div>
-            </div>
-        </el-drawer>
     </div>
 </template>
 
@@ -122,44 +123,43 @@
 import { getMenu } from "@jx3box/jx3box-common/js/system";
 import { debounce } from "lodash";
 import { getVoteInfo, submitVote } from "@/service/event/bigbang";
-import jx3boxData from "@jx3box/jx3box-common/data/jx3box.json";
-const { __Root } = jx3boxData;
-import { isMiniProgram, isApp } from "@jx3box/jx3box-common/js/utils";
+import { __Root } from "@/utils/config";
+import MobileHeader from "./components/MobileHeader.vue";
+import MobileEventCard from "./components/MobileEventCard.vue";
+
 export default {
     name: "EventsPage",
+    components: { MobileHeader, MobileEventCard },
+    props: { mobile: Boolean },
     inject: ["__imgRoot"],
     data() {
         return {
-            list: [],
-            showChange: false,
+            list: null,
             eventList: [], // 待投票的事件列表
-            loading: false,
-
-            userStatus: [], // 用户的投票状态
-            voting: false,
-
+            loading: true,
+            failed: false,
+            loadVersion: 0,
             isInMainContent: false,
             tip: "踏入江湖，揭秘剑网3十大热门八卦！从深情告白到阵营风云，从副本黑幕到生活琐事，每一条都让你眼界大开。轻松一刻，尽在剑三八卦圈，大侠们，准备好瓜子，一起享受这场游戏界的八卦盛宴吧！",
-
-            changeVisible: false,
-            isMiniProgram: isMiniProgram() || isApp(),
         };
     },
     computed: {
+        mobileYears() {
+            return (this.list || []).map((item) => item.year).sort((a, b) => b - a);
+        },
         year() {
-            return this.$route.query.year || "2025";
+            const year = this.$route.query.year;
+            if (typeof year === "string" && /^\d{4}$/.test(year)) return year;
+            if (!this.mobile) return "2025";
+            // 等菜单确定最新年份，避免提前下载往年大图。
+            return this.list ? this.mobileYears[0] || "2025" : "";
         },
         event_id() {
-            return this.list.filter((item) => item.year === this.year)[0]?.event_id || "";
+            return this.list?.find((item) => item.year === this.year)?.event_id || "";
         },
     },
     watch: {
-        event_id: {
-            handler() {
-                this.loadData();
-            },
-            immediate: true,
-        },
+        event_id: "loadEvents",
     },
     methods: {
         getImgUrl(name) {
@@ -171,70 +171,70 @@ export default {
         postLink(id) {
             return __Root + "knowledge/view/" + id;
         },
-        showDecoration() {
-            return debounce(() => {
-                const scrollDistance = window.scrollY; // 获取垂直滚动距离
-                const HEADER_HEIGHT = 800;
-
-                if (scrollDistance > HEADER_HEIGHT) {
-                    this.isInMainContent = true;
-                } else {
-                    this.isInMainContent = false;
-                }
-            }, 100);
-        },
         onChange(year) {
-            this.$router.push({ query: { year } });
-            this.showChange = false;
-            this.changeVisible = false;
+            this.$router.push({ query: { ...this.$route.query, year } });
         },
-        loaMenu() {
-            getMenu("bigbang_data").then((res) => {
-                this.list = res.map((item) => ({ year: item.year, event_id: item.event_id }));
-            });
-        },
-        loadData() {
+        async loadMenu() {
             this.loading = true;
-            if (this.event_id) {
-                getVoteInfo(this.event_id)
-                    .then((res) => {
-                        this.eventList = res.data.data?.vote_items || []; // 待投票的事件列表
-                        this.userStatus = res.data.data?.latest_vote_history_record?.vote_item_id_list || []; // 用户的投票状态
-                        // 更新列表项的禁用状态
-                        this.eventList.forEach((item) => {
-                            item.disabled = this.userStatus.includes(item.id);
-                        });
-                    })
-                    .finally(() => {
-                        this.loading = false;
-                    });
-            } else {
-                this.eventList = [];
-                this.userStatus = [];
-                this.loading = false;
+            this.failed = false;
+            try {
+                const items = await getMenu("bigbang_data");
+                this.list = items.map((item) => ({ year: String(item.year), event_id: item.event_id }));
+            } catch {
+                this.failed = true;
+            } finally {
+                if (!this.event_id) this.loading = false;
             }
         },
-        vote(item, e) {
-            // 阻止事件冒泡和默认行为
-            e.stopPropagation();
-            e.preventDefault();
-            submitVote(this.event_id, {
-                vote_id_list: [item.id],
-            }).then(() => {
-                this.$message.success("投票成功！");
-                item.amount += 1;
-                item.disabled = true;
-            });
+        async loadEvents() {
+            const id = this.event_id;
+            const version = ++this.loadVersion;
+            this.eventList = [];
+            this.loading = Boolean(id);
+            this.failed = false;
+            if (!id) return;
+            try {
+                const { data } = await getVoteInfo(id);
+                if (version !== this.loadVersion) return;
+                const voted = data.data?.latest_vote_history_record?.vote_item_id_list || [];
+                this.eventList = (data.data?.vote_items || []).map((item) => ({
+                    ...item,
+                    disabled: voted.includes(item.id),
+                    voting: false,
+                }));
+            } catch {
+                if (version === this.loadVersion) this.failed = true;
+            } finally {
+                if (version === this.loadVersion) this.loading = false;
+            }
         },
-        clickChange() {
-            if (this.isMiniProgram) {
-                this.changeVisible = true;
+        retry() {
+            if (this.list) this.loadEvents();
+            else this.loadMenu();
+        },
+        async vote(item) {
+            if (item.disabled || item.voting) return;
+            item.voting = true;
+            try {
+                await submitVote(this.event_id, { vote_id_list: [item.id] });
+                this.$message.success("投票成功！");
+                item.amount = Number(item.amount) + 1;
+                item.disabled = true;
+            } finally {
+                item.voting = false;
             }
         },
     },
     mounted() {
-        this.loaMenu();
-        window.addEventListener("scroll", this.showDecoration());
+        this.loadMenu();
+        this.showDecoration = debounce(() => {
+            this.isInMainContent = window.scrollY > 800;
+        }, 100);
+        window.addEventListener("scroll", this.showDecoration);
+    },
+    beforeUnmount() {
+        window.removeEventListener("scroll", this.showDecoration);
+        this.showDecoration.cancel();
     },
 };
 </script>
