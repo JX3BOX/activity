@@ -1,119 +1,64 @@
 <template>
-    <div class="m-stats-content" :class="list.length ? '' : 'noPadding'" v-loading="loading">
-        <div class="m-list-box" v-if="list.length">
-            <div class="m-list-header">
-                <span class="u-title">{{ data.year }}年茶馆风月录作品投票</span>
-            </div>
-            <div class="m-list">
-                <div class="m-list-item m-list-item-header">
-                    <span class="u-number endVote">序号</span>
-                    <span class="u-post"> 入选作品</span>
-                    <span class="u-author">作者</span>
-                    <span class="u-number">票数</span>
-                </div>
-                <div class="m-mini-scroll" v-if="isMiniProgram">
-                    <div class="m-list-item" v-for="(item, i) in list" :key="i">
-                        <div class="u-info">
-                            <span class="u-post">
-                                <a :href="`${root}community/${item.content}`" target="_blank">{{ item.title }}</a>
-                            </span>
-                            <span class="u-author">
-                                <a :href="`${root}author/${item.user_info.id}`" target="_blank">
-                                    —— {{ item.user_info.display_name }}
-                                </a>
-                            </span>
-                        </div>
-                        <span class="u-number">{{ item.amount }}</span>
-                    </div>
-                </div>
-                <template v-else>
-                    <div class="m-list-item" v-for="(item, i) in list" :key="i">
-                        <span class="u-number">
-                            <span class="u-amount">{{ i + 1 }}</span>
-                        </span>
-                        <span class="u-post">
-                            <a :href="`${root}community/${item.content}`" target="_blank">{{ item.title }}</a>
-                        </span>
-                        <span class="u-author">
-                            <a :href="`${root}author/${item.user_info.id}`" target="_blank">
-                                {{ item.user_info.display_name }}
-                            </a>
-                        </span>
-                        <span class="u-number" @click.stop="handleVote(item)">
-                            <span class="u-amount">{{ item.amount }}</span>
-                            <img
-                                v-if="!endVote"
-                                class="u-vote"
-                                :src="`${cdn}2025/web/${item.active ? 'active' : 'vote'}.png`"
-                            />
-                        </span>
-                    </div>
-                </template>
-            </div>
-        </div>
+    <div class="m-stats-content" v-loading="loading">
+        <PhoneResults
+            v-if="data.isPhone"
+            :list="list"
+            :loading="loading"
+            :ended="data.ended"
+            :upcoming="data.upcoming"
+            :empty-image="data.nullImg"
+            @vote="handleVote"
+        />
+        <Ballot
+            v-else-if="list.length"
+            :year="data.year"
+            :list="list"
+            :ended="data.ended"
+            :upcoming="data.upcoming"
+            @vote="handleVote"
+        />
         <div class="u-null" v-else-if="!loading">
-            <img :src="data.nullImg" />
+            <img :src="data.nullImg" alt="页面尚未开放，敬请期待" />
         </div>
     </div>
 </template>
 <script>
-import { isMiniProgram, isApp } from "@jx3box/jx3box-common/js/utils";
-import { getProgramDetail, getMyVote, vote } from "@/service/event/vote";
+import Ballot from "./Ballot.vue";
+import PhoneResults from "./PhoneResults.vue";
+import { getMyVote, vote } from "@/service/event/vote";
 import { shuffle } from "lodash";
 import User from "@jx3box/jx3box-common/js/user.js";
-import { __cdn, __Root } from "@/utils/config";
 export default {
     name: "jx3storyStats",
+    components: { Ballot, PhoneResults },
+    emits: ["voted"],
     props: {
         data: {
             type: Object,
-            default: () => {},
+            required: true,
         },
     },
     data() {
         return {
-            isLogin: User.isLogin(),
             loading: false,
             list: [],
-            root: __Root,
-            isMiniProgram: isMiniProgram() || isApp(),
-            cdn: __cdn + "design/event/jx3story/",
             lastVoteTime: 0,
-            end_at: 0,
         };
     },
-    computed: {
-        vote_id() {
-            return this.data.vote_id || "";
-        },
-        endVote() {
-            const now = new Date().getTime();
-            return new Date(this.end_at).getTime() < now;
-        },
-    },
-    watch: {
-        vote_id: {
-            handler(id) {
-                this.list = [];
-                id && this.loadVote(id);
-            },
-            immediate: true,
-        },
+    async created() {
+        this.list = shuffle(this.data.program?.vote_items || [])
+            .map((item) => ({ ...item }))
+            .sort((a, b) => b.amount - a.amount);
+        if (User.isLogin() && this.list.length && !this.data.ended) {
+            this.loading = true;
+            try {
+                await this.loadMyVote(this.data.vote_id);
+            } finally {
+                this.loading = false;
+            }
+        }
     },
     methods: {
-        loadVote(id) {
-            this.loading = true;
-            getProgramDetail(id)
-                .then(async (res) => {
-                    this.end_at = res.data?.data?.end_at || 0;
-                    const list = shuffle(res.data?.data?.vote_items || []);
-                    this.list = list.sort((a, b) => b.amount - a.amount);
-                    this.isLogin && (await this.loadMyVote(id));
-                })
-                .finally(() => {
-                    this.loading = false;
-                });
-        },
         async loadMyVote(id) {
             const myVote = await getMyVote(id);
             const ids = myVote.data?.data?.list || [];
@@ -123,28 +68,33 @@ export default {
                 active: list.includes(item.id),
             }));
         },
-        handleVote(item) {
-            if (item.active) return;
-            if (!this.isLogin) {
+        async handleVote(item) {
+            if (this.loading || this.data.ended || item.active || item.voting) return;
+            const now = Date.now();
+            if (now < this.data.startsAt || now >= this.data.endsAt) return;
+            if (!User.isLogin()) {
                 User.toLogin();
                 return;
             }
-            const time = 1000;
-            const now = Date.now();
-            if (now - this.lastVoteTime < time) {
+            if (now - this.lastVoteTime < 1000) {
                 return this.$message({
                     message: "投票速度太快啦！",
                     type: "warning",
                 });
             }
             this.lastVoteTime = now;
-            vote(item.program_id, { vote_id_list: [item.id] }).then(() => {
-                this.$message({
-                    message: "投票成功",
-                    type: "success",
-                });
+            item.voting = true;
+            try {
+                await vote(this.data.vote_id, { vote_id_list: [item.id] }, { mute: true });
                 item.active = true;
-            });
+                item.amount = Number(item.amount) + 1;
+                this.$emit("voted", item.id);
+                this.$message.success("投票成功");
+            } catch (error) {
+                this.$message.error(error.response?.data?.msg || error.data?.msg || "投票未成功，请稍后再试");
+            } finally {
+                item.voting = false;
+            }
         },
     },
 };

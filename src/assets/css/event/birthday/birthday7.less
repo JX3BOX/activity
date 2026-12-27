@@ -1,3 +1,9 @@
+@font-face {
+    font-family: "BirthdayTitle";
+    src: url("../../../font/youshebiaotihei.ttf") format("truetype");
+    font-display: swap;
+}
+
 .birthday7 {
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 button:focus-visible{outline:3px solid rgba(132,102,224,.7);outline-offset:3px;}
@@ -26,8 +32,69 @@ button:focus-visible{outline:3px solid rgba(132,102,224,.7);outline-offset:3px;}
 .result-stats{display:flex;justify-content:center;gap:34px;margin:0 0 20px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
 .result-stats span{display:block;font-size:10px;font-weight:700;letter-spacing:.16em;color:#a592b8;text-transform:uppercase;}
 .result-stats strong{display:block;margin-top:3px;font-family:"Baloo 2",sans-serif;font-size:20px;color:#5e4385;}
-.result-btn{width:100%;height:50px;border-radius:15px;background:linear-gradient(135deg,#c8b2f3,#f2b7d4);color:#fff;font-size:15px;font-weight:900;letter-spacing:.14em;box-shadow:0 14px 26px -12px rgba(128,85,192,.65),inset 0 1px 0 rgba(255,255,255,.5);}
-.result-btn:hover{filter:brightness(1.04);}
+.result-btn{
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    width: 100%;
+    height: 50px;
+    border-radius: 18px;
+    border: 1px solid rgba(255,255,255,.78);
+    background:
+        radial-gradient(120% 100% at 32% 0%, rgba(255,255,255,.72), rgba(255,255,255,0) 55%),
+        linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,0) 48%),
+        linear-gradient(135deg, #b9a0f1 0%, #d7a9ef 46%, #ffb7d0 100%);
+    color: #542d7c;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: .14em;
+    text-shadow: 0 1px 0 rgba(255,255,255,.55);
+    box-shadow:
+        inset 0 2px 1px rgba(255,255,255,.9),
+        inset 0 -5px 9px rgba(143,91,203,.2),
+        inset 0 0 0 1px rgba(255,255,255,.28);
+    transition: transform .18s cubic-bezier(.22,1,.36,1), box-shadow .18s ease, filter .2s ease;
+}
+.result-btn::before{
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: 7%;
+    right: 7%;
+    top: 4px;
+    height: 42%;
+    border-radius: 99px;
+    background: linear-gradient(180deg, rgba(255,255,255,.8), rgba(255,255,255,.08));
+    pointer-events: none;
+}
+.result-btn::after{
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: 12%;
+    right: 12%;
+    bottom: 3px;
+    height: 28%;
+    border-radius: 99px;
+    background: radial-gradient(ellipse at center, rgba(255,255,255,.32), rgba(255,255,255,0) 70%);
+    pointer-events: none;
+}
+.result-btn:hover{
+    filter: brightness(1.05) saturate(1.06);
+    transform: translateY(-1px) scale(1.012);
+    box-shadow:
+        inset 0 2px 1px rgba(255,255,255,.95),
+        inset 0 -5px 9px rgba(143,91,203,.2),
+        inset 0 0 0 1px rgba(255,255,255,.34);
+}
+.result-btn:active{
+    filter: brightness(.98);
+    transform: translateY(3px) scale(.985);
+    box-shadow:
+        inset 0 3px 6px rgba(107,66,169,.28),
+        inset 0 1px 1px rgba(255,255,255,.5),
+        inset 0 0 0 1px rgba(255,255,255,.24);
+}
 
 /* ---------------- game 1 · 打本梆梆锤 ---------------- */
 /* 格子按设计稿「分类 1」重做。素材自下而上分五层：
@@ -455,9 +522,9 @@ button:focus-visible{outline:3px solid rgba(132,102,224,.7);outline-offset:3px;}
 .boost-ring circle{stroke-width:6.5;}
 .boost-track{stroke-width:5!important;}
 
-.rules-overlay{position:absolute;inset:0;z-index:190;display:grid;place-items:center;padding:24px;background:rgba(38,25,70,.55);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .2s ease;}
+.rules-overlay{position:absolute;inset:0;border-radius:inherit;z-index:2;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);display:grid;place-items:center;padding:24px;background:rgba(38,25,70,.55);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .2s ease;}
 .rules-overlay.show{opacity:1;pointer-events:auto;}
-.rules-card{width:470px;max-height:80vh;overflow:auto;padding:28px 30px 24px;border-radius:24px;text-align:center;background:radial-gradient(120% 100% at 50% 0%,#fffdf9,#f7efff 64%,#f3e5ff);border:1px solid rgba(255,255,255,.95);box-shadow:0 30px 70px -24px rgba(40,20,70,.65);}
+.rules-card{width:470px;max-height:100%;overflow:auto;padding:28px 30px 24px;border-radius:24px;text-align:center;background:radial-gradient(120% 100% at 50% 0%,#fffdf9,#f7efff 64%,#f3e5ff);border:1px solid rgba(255,255,255,.95);box-shadow:0 30px 70px -24px rgba(40,20,70,.65);}
 .rules-kicker{font-family:"Baloo 2",sans-serif;font-size:10px;font-weight:800;letter-spacing:.24em;color:#a585c4;}
 .rules-card h2{margin:9px 0 9px;font-size:24px;font-weight:900;color:#5b3f7d;letter-spacing:.04em;}
 .rules-card p{margin:0 0 18px;font-size:13px;line-height:1.85;color:#806c96;text-align:left;}
@@ -478,15 +545,13 @@ button:focus-visible{outline:3px solid rgba(132,102,224,.7);outline-offset:3px;}
 .mine-stick-knob{position:absolute;left:50%;top:50%;width:46px;height:46px;border-radius:50%;margin:-23px 0 0 -23px;background:radial-gradient(circle at 35% 28%,#fffdf1,#ffdc9b 60%,#e8a95e);border:2px solid rgba(255,255,255,.8);box-shadow:0 6px 12px rgba(20,30,20,.35);transition:transform .05s linear;}
 .mine-boost-btn{width:74px;height:74px;border-radius:50%;border:3px solid rgba(255,255,255,.8);background:linear-gradient(145deg,#ffd76d,#ff9a6d);color:#7b3f26;font-size:13px;font-weight:900;letter-spacing:.08em;box-shadow:0 8px 18px -8px rgba(60,25,10,.55),0 0 0 5px rgba(255,200,90,.22);pointer-events:auto;touch-action:none;}
 .mine-boost-btn:active{transform:scale(.94);}
-.rules-actions{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;}
-.rules-never{height:42px;min-width:112px;padding:0 18px;border-radius:999px;border:1px solid rgba(117,89,159,.25);background:rgba(255,255,255,.55);color:#735a92;font-size:13px;font-weight:800;}
 
 .mine-boost-btn{display:flex!important;align-items:center!important;justify-content:center!important;color:#fff!important;padding:0!important;}
 .mine-boost-btn .mine-boost-icon{display:block!important;width:31px!important;height:31px!important;fill:#fff!important;color:#fff!important;pointer-events:none!important;}
 
 .bandit-team{will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;}
 
-.result-overlay,.close-overlay,.rules-overlay{position:fixed!important;inset:0!important;}
+.result-overlay,.close-overlay{position:fixed!important;inset:0!important;}
 
 /* 拼图碎片已改用单块素材 puzzle-N.jpg，直接 1:1 铺满，不再按整图雪碧缩放 */
 .puzzle-piece,
@@ -556,6 +621,11 @@ button:focus-visible{outline:3px solid rgba(132,102,224,.7);outline-offset:3px;}
     color: #7a5fa8;
     border: 1px solid rgba(140, 110, 190, .35);
     box-shadow: none;
+    text-shadow: none;
+}
+.result-btn--ghost::before,
+.result-btn--ghost::after {
+    display: none;
 }
 .result-btn--ghost:hover {
     filter: brightness(.98);
@@ -610,9 +680,10 @@ button:focus-visible{outline:3px solid rgba(132,102,224,.7);outline-offset:3px;}
     }
     .bg-particles { z-index: -1; }
     .mobile-game-title, .mobile-back-btn,
-    .mobile-menu-backdrop, .mobile-switch-btn, .mobile-footer-logo { display: none; }
+    .mobile-menu-backdrop, .mobile-switch-btn, .mobile-footer-logo, .music-btn { display: none; }
 
     .live-card {
+        position: relative;
         padding: clamp(12px, 1.35vw, 26px);
         border: 1px solid rgba(255,255,255,.92);
         border-radius: clamp(20px, 1.8vw, 34px);
@@ -639,7 +710,7 @@ button:focus-visible{outline:3px solid rgba(132,102,224,.7);outline-offset:3px;}
     .side-item.active { background-image: url("@{cdn}birthday/2026_7th/ui/tabbg1.svg"); }
     .side-item:hover { filter: brightness(1.06); }
     .side-icon { flex: none; }
-    .side-icon img, .claim-btn img, .brand-logo { display: block; width: 100%; }
+    .side-icon img, .claim-btn img { display: block; width: 100%; }
     .side-copy { display: flex; flex-direction: column; min-width: 0; gap: 5px; }
     .reward-line { font-size: 12px; }
 
@@ -668,7 +739,7 @@ button:focus-visible{outline:3px solid rgba(132,102,224,.7);outline-offset:3px;}
         background: #f1e8ff;
         color: #9b77d6;
     }
-    .rule-card p { margin: 0; font-size: 13px; line-height: 1.7; color: #78618e; }
+    .rule-card p { margin: 0; font-size: 12px; line-height: 1.7; color: #78618e; }
 
     .toast {
         position: absolute;
@@ -700,21 +771,88 @@ button:focus-visible{outline:3px solid rgba(132,102,224,.7);outline-offset:3px;}
 // Keep the controls and artwork in the same coordinate space as the game board.
 .birthday7:not(.is-mobile) {
     --gutter: clamp(12px, 1.5vw, 30px);
+    --top-row: clamp(80px, 4.5vw, 85px);
+    --pad-top: clamp(18px, 2vw, 40px);
+    --pad-bottom: clamp(24px, 3vw, 56px);
+    --card-pad: clamp(12px, 1.35vw, 26px);
+    --card-footer: 53px;
+    // 右侧标题栏宽度（与下方 grid-template-columns 的 1fr 列保持一致），用于标题尺寸自适应。
+    --title-col-w: calc((min(95vw, 1760px) - 2 * clamp(12px, 1.5vw, 30px)) * 0.23419);
+    --center-col-w: calc((min(95vw, 1760px) - 2 * clamp(12px, 1.5vw, 30px)) * 0.57377);
+    // 中间游戏板可用高度与游戏板实际高度；其他区域都按游戏板的高度/底边对齐。
+    --area-h: calc(100vh - @header-height - var(--pad-top) - var(--pad-bottom) - var(--top-row) - var(--gutter));
+    --live-h: min(var(--area-h), calc((var(--center-col-w) - var(--card-pad) * 2) * 0.647727273 + var(--card-pad) * 2 + var(--card-footer)));
     display: grid;
     grid-template-columns: minmax(0, .82fr) minmax(0, 2.45fr) minmax(0, 1fr);
-    grid-template-rows: auto minmax(90px, 1fr) auto auto;
-    gap: var(--gutter);
-    min-height: calc(100vh - @header-height);
-    padding: clamp(18px, 2vw, 40px) ~"max(20px, 2.5vw, calc((100% - 1760px) / 2))" clamp(24px, 3vw, 56px);
+    grid-template-rows: var(--top-row) calc(var(--gutter) + (var(--area-h) - var(--live-h)) * 0.5) minmax(0, 1fr) auto auto calc((var(--area-h) - var(--live-h)) * 0.5);
+    column-gap: var(--gutter);
+    row-gap: 0;
+    height: calc(100vh - @header-height);
+    min-height: 0;
+    overflow: hidden;
+    padding: var(--pad-top) ~"max(20px, 2.5vw, calc((100% - 1760px) / 2))" var(--pad-bottom);
 
     .stage { display: contents; }
     .site-header {
         grid-area: 1 / 1 / 2 / -1;
+        height: var(--top-row);
         display: grid;
         grid-template-columns: 1fr auto 1fr;
         align-items: center;
     }
-    .brand { width: clamp(100px, 12vw, 204px); }
+    .brand {
+        justify-self: start;
+        font-size: clamp(24px, 2vw, 34px);
+    }
+    .brand-home {
+        display: flex;
+        align-items: center;
+        gap: .22em;
+        color: #fff;
+        font-family: "BirthdayTitle", sans-serif;
+        line-height: 1;
+        white-space: nowrap;
+        text-decoration: none;
+        filter: drop-shadow(0 3px 1px #39258988);
+        em { font-size: 1.26em; font-style: normal; color: #ffecad; }
+    }
+    // 原始 SVG 右侧带有站点全称，仅显示左侧图标。
+    .brand-logo {
+        width: 1.4em;
+        height: 1.4em;
+        object-fit: cover;
+        object-position: left;
+    }
+    .brand-title {
+        display: block;
+        width: auto;
+        height: 1.7em;
+    }
+    .brand-history {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 8px;
+        padding: 4px 0;
+        border: 1px solid #ffffff59;
+        border-radius: 20px;
+        background: #33237440;
+        color: white;
+        font-size: clamp(12px, .8vw, 14px);
+        line-height: 1.4;
+        letter-spacing: .08em;
+        text-decoration: none;
+        &:hover, &:focus-visible { color: #ffecad; border-color: currentColor; }
+        &::after {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border: solid currentColor;
+            border-width: 1px 1px 0 0;
+            transform: rotate(45deg);
+        }
+    }
     .event-title {
         display: flex;
         align-items: center;
@@ -727,18 +865,44 @@ button:focus-visible{outline:3px solid rgba(132,102,224,.7);outline-offset:3px;}
     .event-star { font-size: .7em; color: #fff2c7; }
     .event-line { width: 5vw; height: 1px; background: linear-gradient(90deg,transparent,#fff9); }
     .event-line:last-child { transform: rotate(180deg); }
+    .music-btn {
+        justify-self: end;
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 1px solid #ffffff66;
+        background: #ffffff26;
+        color: #fff;
+        transition: background .2s, color .2s, border-color .2s;
+        svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .icon-speaker { fill: currentColor; stroke: none; }
+        .icon-slash { display: none; }
+        &:hover { background: #ffffff40; }
+        &.is-muted { color: #ffffffb3; }
+        &.is-muted .icon-wave { display: none; }
+        &.is-muted .icon-slash { display: block; }
+    }
     .sidebar {
-        grid-area: 2 / 1 / 5 / 2;
+        grid-area: 3 / 1 / 6 / 2;
+        position: relative;
         align-self: center;
         display: flex;
         flex-direction: column;
         align-items: stretch;
+        height: var(--live-h);
         gap: clamp(12px, 1.2vw, 24px);
     }
+    .side-menu { display: flex; flex-direction: column; gap: 0; }
+    .side-user { margin-top: auto; }
     .side-item { gap: clamp(6px, .8vw, 16px); padding: clamp(9px, 1.1vw, 20px); }
     .side-icon { width: clamp(28px, 3.2vw, 62px); }
     .side-copy strong { font-size: clamp(14px, 1.3vw, 24px); white-space: nowrap; }
     .side-user {
+        align-self: center;
+        width: 82%;
+        max-width: 252px;
         display: flex;
         align-items: center;
         gap: 8px;
@@ -751,15 +915,32 @@ button:focus-visible{outline:3px solid rgba(132,102,224,.7);outline-offset:3px;}
     .claim-btn { align-self: center; width: 82%; max-width: 252px; }
     .claim-btn img { aspect-ratio: 252 / 95; }
     .claim-label { display: none; }
-    .live-card { grid-area: 2 / 2 / 5 / 3; align-self: center; min-width: 0; }
-    .game-stage { aspect-ratio: 880 / 570; }
-    .game-footer { height: auto; align-items: center; gap: 12px; padding: 14px 0 0; }
+    .live-card {
+        grid-area: 3 / 2 / 6 / 3;
+        align-self: center;
+        justify-self: center;
+        display: flex;
+        flex-direction: column;
+        width: min(100%, calc((var(--area-h) - var(--card-pad) * 2 - var(--card-footer)) * 1.543859649 + var(--card-pad) * 2));
+        max-width: 100%;
+        max-height: 100%;
+        height: auto;
+        min-width: 0;
+        min-height: 0;
+        padding: var(--card-pad);
+    }
+    .game-stage { flex: 0 0 auto; width: 100%; max-width: 100%; height: auto; aspect-ratio: 880 / 570; }
+    .game-footer { flex: none; width: 100%; height: var(--card-footer); align-items: center; gap: 12px; padding: 14px 0 0; }
     .action-btn { height: 38px; padding: 0 clamp(9px, .9vw, 16px); }
-    .title-art { grid-area: 2 / 3; display: grid; place-items: center; pointer-events: none; }
-    .title-img { display: none; max-width: 100%; max-height: clamp(130px, 20vh, 260px); object-fit: contain; }
+    .title-art { grid-area: 3 / 3; position: relative; z-index: 1; display: grid; place-items: center; min-height: 0; overflow: visible; pointer-events: none; }
+    .title-img { display: none; position: absolute; inset: 0; top: 0; bottom: auto; width: 100%; height: 100%; max-width: 100%; max-height: min(100%, calc(var(--title-col-w) * 0.9475)); margin: 0 auto; object-fit: contain; object-position: center top; }
+    // 第 4 个标题是横图（958 × 726），尺寸与竖图不同，单独适配并整体上移，避免压到下方区域。
+    .title-img[data-title="4"] { width: 78%; max-width: 78%; max-height: min(100%, calc(var(--title-col-w) * 0.758)); transform: translateY(-20px) scale(1.2); transform-origin: center top; }
+    // 拼图游戏开始后标题区域变矮，横版标题居中显示避免压到碎片盘。
+    .birthday7:not(.is-mobile):has(> .puzzle-pile) .title-img[data-title="4"] { top: 0; bottom: 0; margin: auto; object-position: center; transform-origin: center; }
     .title-img.active { display: block; }
-    .rule-card { grid-area: 4 / 3; align-self: end; }
-    .puzzle-pile { grid-area: 3 / 3; position: relative; width: 100%; aspect-ratio: 1.58; }
+    .rule-card { grid-area: 5 / 3; align-self: end; margin-top: var(--gutter); }
+    .puzzle-pile { grid-area: 4 / 3; position: relative; width: 100%; aspect-ratio: 1.58; margin-top: var(--gutter); }
     .puzzle-piece { width: 39%; height: auto; aspect-ratio: 220 / 190; }
     .puzzle-board { flex-basis: 100%; width: 100%; height: 100%; }
 
@@ -783,11 +964,10 @@ button:focus-visible{outline:3px solid rgba(132,102,224,.7);outline-offset:3px;}
 }
 
 // The anniversary router scrolls inside its own viewport.
-body.rules-open .birthday.v-birthday7,
 body.mine-ambush-lock .birthday.v-birthday7 {
     overflow: hidden;
 }
-.birthday7:has(> .rules-overlay.show, > .result-overlay.show, > .close-overlay.show) {
+.birthday7:has(> .result-overlay.show, > .close-overlay.show) {
     z-index: 602; // above CommonHeader
 }
 

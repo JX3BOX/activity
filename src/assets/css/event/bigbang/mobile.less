@@ -1,242 +1,222 @@
-@media screen and (max-width: @phone) {
-    .c-header,.c-footer--v4{
-        .none;
-    }
-    .events-page {
-        width: 100%;
-        min-width: 100%;
-        min-height: 100vh;
-        padding: 0;
-        background-size: 200% auto;
-        margin:0 !important;
-        .events-page__slogan,
-        .events-page__character {
-            .none;
-        }
-        .events-page__header {
-            padding: 140px 0 0 0;
-        }
-        .events-page__header-title {
-            height: auto;
-            width: 100%;
-        }
+.m-bigbang-mobile {
+    box-sizing: border-box;
+    max-width: 600px;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    background: #121d2d no-repeat center top;
+    // 375px 画板居中裁切 528px 宽的年度背景。
+    background-size: (528 / 375 * 100%) auto;
+    overflow: hidden;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    -webkit-text-size-adjust: 100%;
 
-        .events-page__header-year {
-            width: 40%;
-            height: auto;
-            margin: 0 auto;
-        }
-        .el-dropdown,
-        .u-change {
-            .size(32px);
-            background-size: 100% 100%;
-        }
-        .el-dropdown {
-            right: -42px;
-            .mt(-18px);
-        }
-        .events-page__tip {
-            .flex;
-            .fz(12px,1.2);
-            width: 100%;
-            height: 100px;
-            padding: 15px 24px 0 72px;
-            background-size: 100% 100%;
-            justify-content: flex-end;
-            align-items: center;
-            box-sizing: border-box;
-        }
-        .events-page__scroll {
-            .flex;
-            flex-direction: column;
-            width: 100%;
-        }
-        .m-table {
-            .auto(x);
-            // width: calc(100% - 40px);
-            box-sizing: border-box;
-            // padding: 0 20px;
-            background-size: 100% auto;
-
-            .item__rank {
-                .fz(20px);
-                width: 30px;
-                flex-shrink: 0;
-            }
-            .item__title {
-                flex-direction: column;
-                .title {
-                    .fz(16px,1.5);
-                    width: 100%;
-                    white-space: normal;
-                    word-wrap: break-word;
-                    word-break: break-word;
-                }
-                .u-tags {
-                    gap: 4px;
-                    .u-tag {
-                        .fz(12px,20px);
-                        height: 22px;
-                    }
-                }
-            }
-            .item__desc {
-                .fz(12px);
-            }
-            .item__stats {
-                width: auto;
-            }
-            .u-btn {
-                .fz(14px,24px);
-                .size(60px);
-                padding: 5px;
-                box-sizing: border-box;
-                &.u-btn--voted {
-                    line-height: 50px;
-                }
-            }
-            .scroll__item {
-                .pr(5px);
-                box-sizing: border-box;
-                align-items: flex-start;
-            }
-            .u-count {
-                font-size: 12px;
-            }
-        }
-        .u-index {
-            width: 40px;
-        }
-        .u-vote {
-            width: 80px;
-        }
-        .m-table__header {
-            .fz(14px,24px);
-        }
-        .events-page__content {
-            .pb(40px);
-        }
+    img {
+        display: block;
+        image-rendering: auto;
     }
 
-    .events-page__character.visible {
-        .none;
+    button:focus-visible,
+    a:focus-visible {
+        outline: 2px solid #4e869b;
     }
-    .events-page {
-        width: 100%;
-        max-width: 100%;
-        min-width: 100%;
-        background-size: contain;
-        margin: 64px 0;
-        padding: 0;
-    }
-    .events-page__header {
-        padding: 50px 0 0 0;
-    }
-    .events-page__header-title {
+}
+
+.m-bigbang-header {
+    position: relative;
+    padding-top: (263 / 375 * 100%);
+
+    &__title {
+        position: absolute;
+        top: (144 / 263 * 100%);
+        left: 50%;
+        transform: translateX(-50%);
+        width: (389 / 375 * 100%);
+        max-width: none;
         height: auto;
-        width: 80%;
-    }
-    .events-page__header-year {
-        .size(109px,32px);
-        margin: -30px auto 0 auto;
 
-        .el-dropdown {
-            .size(32px);
-            right: -45px;
-            margin: -18px 0 0 0;
-        }
-        .u-change {
-            .size(32px);
-            background-size: 100% 100%;
+        // 往年共用标题图保留了较多的透明留白。
+        &.is-legacy {
+            top: 20%;
+            width: 100%;
         }
     }
-    .scroll__top,
-    .scroll__bottom {
-        .none;
-    }
-    .events-page__tip {
-        width: 100%;
-        height: auto;
-        .fz(12px,1.2);
-        padding: 24px 10px 10px 70px;
-    }
-    .events-page__scroll {
-        width: 100%;
-    }
 
-    .m-table {
-        margin: 0 10px;
-        padding: 10px;
+    &__year {
+        position: absolute;
+        top: (246.5 / 263 * 100%);
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: (136 / 375 * 100%);
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border: 0;
         background: none;
-        // border: 8px solid #6d4f25;
-        // background-color: #ffe5b7;
-        box-sizing: border-box;
-        .m-table__header {
-            .fz(14px);
-            .u-index {
-                width: 46px;
-            }
-            .u-vote {
-                width: 80px;
-            }
+        padding: 0;
+        cursor: pointer;
+
+        img:first-child {
+            width: (112.5 / 136 * 100%);
         }
-        .item__rank {
-            .fz(20px);
-            width: 30px;
-            flex-shrink: 0;
+        img:nth-child(2) {
+            width: (17.5 / 136 * 100%);
         }
-        .item__title {
-            flex-direction: column;
-            .title {
-                .fz(16px,1.5);
-                width: 100%;
-                white-space: normal;
-                word-wrap: break-word;
-                word-break: break-word;
-            }
-            .u-tags {
-                gap: 4px;
-                .u-tag {
-                    zoom: 0.9;
-                    .fz(12px,20px);
-                    height: 22px;
-                }
-            }
+        &:disabled {
+            justify-content: center;
+            cursor: default;
         }
-        .item__desc {
-            .fz(12px);
-        }
-        .item__stats {
-            width: 60px;
-            .u-btn {
-                .fz(14px,24px);
-                .size(60px);
-                padding: 5px;
-                box-sizing: border-box;
-                &.u-btn--voted {
-                    line-height: 50px;
-                }
-            }
-            .u-count {
-                .fz(12px);
+    }
+}
+
+.m-bigbang-tip {
+    box-sizing: border-box;
+    margin: 0 10px 12px;
+    padding: (25 / 375 * 100%) (33 / 375 * 100%) (19 / 375 * 100%) (79 / 375 * 100%);
+    background: url("@{kv_bigbang}common/bg__content.png") center / 100% 100% no-repeat,
+        linear-gradient(#efd3a6, #efd3a6) center 65% / 88% 73% no-repeat;
+    color: #42241b;
+    font-size: 10px;
+    font-size: clamp(10px, 2.667vw, 14px);
+    line-height: 1.45;
+}
+
+.m-bigbang-list {
+    list-style: none;
+    margin: 0 10px;
+    padding: 8px;
+    background: #bfb0a8;
+}
+
+.m-bigbang-card {
+    padding: 11px;
+    background: #f1e9de;
+    border: 1px solid #945a43;
+
+    & + & {
+        margin-top: 8px;
+    }
+
+    a {
+        display: block;
+        text-decoration: none;
+    }
+
+    &__meta {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        min-height: 22px;
+        font-size: 12px;
+        line-height: 18px;
+    }
+
+    &__tags {
+        display: flex;
+        flex-wrap: wrap;
+        min-width: 0;
+        gap: 4px;
+
+        span {
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: bold;
+            color: white;
+            background: #4e869b;
+            &:nth-child(even) {
+                background: #9c4744;
             }
         }
     }
 
-    .events-page__slogan {
-        width: 50px;
-        .bigbang-title {
-            height: auto;
-            width: 50px;
+    &__count {
+        flex-shrink: 0;
+        margin: 2px 0 0 6px;
+        color: #917e60;
+    }
+
+    h2 {
+        margin: 12px 0 0;
+        color: #333;
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1.5;
+    }
+
+    p {
+        margin: 12px 0 0;
+        color: rgba(0, 0, 0, 0.5);
+        font-size: 10px;
+        font-size: clamp(10px, 2.667vw, 14px);
+        line-height: 1.45;
+    }
+
+    button {
+        display: block;
+        margin-top: 12px;
+        width: 100%;
+        height: 48px;
+        border: 0;
+        border-radius: 24px;
+        background: linear-gradient(90deg, #a3433c, #cc6962);
+        color: white;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        &:disabled {
+            background: #bfb0a8;
+            cursor: default;
         }
-        .el-dropdown {
-            position: static;
-            .size(28px);
-            margin: 0 10px;
-            .u-change {
-                .size(28px);
-                background-size: contain;
-            }
+    }
+}
+
+.m-bigbang-status {
+    display: block;
+    margin: 0 auto;
+    padding: 14px;
+    border: 0;
+    background: transparent;
+    text-align: center;
+    color: #f1e9de;
+}
+
+.m-bigbang-empty {
+    width: calc(100% - 20px);
+    margin: 0 auto;
+}
+
+.el-overlay.m-bigbang-mask {
+    background: transparent;
+}
+
+.el-drawer.m-bigbang-drawer {
+    max-height: 70vh;
+    border-radius: 12px 12px 0 0;
+    background: white;
+    box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.08);
+
+    .el-drawer__body {
+        padding: 0 0 env(safe-area-inset-bottom);
+        overscroll-behavior: contain;
+    }
+
+    button {
+        display: block;
+        width: 100%;
+        height: 56px;
+        background: white;
+        border: 0;
+        color: #111;
+        font-size: 16px;
+        cursor: pointer;
+        & + button {
+            border-top: 1px solid #eee;
+        }
+        &:active,
+        &:focus-visible {
+            background: #f5f5f5;
         }
     }
 }

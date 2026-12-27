@@ -1,6 +1,7 @@
 <script setup>
 import { computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import AppSelectDrawer from "@/components/common/AppSelectDrawer.vue";
 import MobileHome from "./components/MobileHome.vue";
 import Articles from "./components/articles.vue";
 import MobileAuthors from "./components/MobileAuthors.vue";
@@ -24,13 +25,14 @@ const years = computed(() => {
     return Object.keys(available).sort((a, b) => b - a);
 });
 const year = computed(() => (years.value.includes(route.query.year) ? route.query.year : years.value[0]));
+const yearOptions = computed(() => years.value.map((value) => ({ value, label: `${value}年度` })));
 const directory = computed(() => props.journal?.directories[year.value] || { special: [], members: [] });
 
 function toTab(tab) {
     return { query: { ...route.query, tab, year: year.value } };
 }
-function changeYear(event) {
-    router.replace({ query: { ...route.query, year: event.target.value } });
+function changeYear(value) {
+    router.replace({ query: { ...route.query, year: value } });
 }
 watch([active, year], () => window.scrollTo({ top: 0, behavior: "instant" }));
 </script>
@@ -50,12 +52,23 @@ watch([active, year], () => window.scrollTo({ top: 0, behavior: "instant" }));
                         {{ active }}<template v-if="active !== 'ABOUT' && year">/{{ year }}</template>
                     </p>
                 </template>
-                <label v-if="active !== 'ABOUT' && year" class="year-picker">
-                    <span>{{ year }}年度 <img src="@/assets/img/event/change.svg" alt="" /></span>
-                    <select :value="year" aria-label="切换年度" @change="changeYear">
-                        <option v-for="option in years" :key="option" :value="option">{{ option }}年度</option>
-                    </select>
-                </label>
+                <AppSelectDrawer
+                    v-if="active !== 'ABOUT' && year"
+                    :key="active"
+                    title="选择年度"
+                    :model-value="year"
+                    :options="yearOptions"
+                    @change="changeYear"
+                >
+                    <button
+                        type="button"
+                        class="year-picker"
+                        aria-haspopup="dialog"
+                        :aria-label="`切换年度，当前 ${year} 年度`"
+                    >
+                        <span>{{ year }}年度 <img src="@/assets/img/event/change.svg" alt="" /></span>
+                    </button>
+                </AppSelectDrawer>
             </div>
             <About v-if="active === 'ABOUT'" inline />
             <button v-else-if="failed" type="button" class="journal-status" @click="$emit('retry')">

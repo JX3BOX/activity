@@ -15,14 +15,25 @@
                     <button class="mobile-back-btn" id="mobileBackBtn" type="button" aria-label="返回" aria-haspopup="dialog" aria-controls="closeOverlay">
                         <svg class="back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
                     </button>
-                    <a class="brand" :href="root" aria-label="返回剑网3魔盒首页">
-                        <img class="brand-logo" :src="asset(`ui/logo.svg`)" alt="剑网3魔盒" />
-                    </a>
+                    <div class="brand">
+                        <a class="brand-home" :href="root" aria-label="魔盒七周年，返回剑网3魔盒首页">
+                            <img class="brand-logo" :src="asset(`ui/logo.svg`)" alt="" />
+                            <img class="brand-title" :src="asset(`7th_title.svg`)" alt="" />
+                        </a>
+                        <router-link class="brand-history" :to="{ name: 'birthday5' }">往年回顾 · 五周年</router-link>
+                    </div>
                     <div class="event-title">
                         <span class="event-line"></span><span class="event-star">✦</span><span>魔盒七周年庆主题乐园</span><span class="event-star">✦</span><span class="event-line"></span>
                     </div>
                     <div class="mobile-game-title" id="mobileGameTitle">打本梆梆锤</div>
                     <button class="mobile-switch-btn" id="mobileSwitchBtn" type="button" aria-expanded="false" aria-controls="birthday7-menu">切换游戏</button>
+                    <button class="music-btn" id="musicBtn" type="button" aria-label="关闭背景音乐" aria-pressed="true">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path class="icon-speaker" d="M4 9.5v5h3.5l4.5 3.8V5.7L7.5 9.5H4z" />
+                            <path class="icon-wave" d="M15.8 8.8a4.5 4.5 0 0 1 0 6.4M18.4 6.4a8 8 0 0 1 0 11.2" />
+                            <path class="icon-slash" d="M4 4l16 16" />
+                        </svg>
+                    </button>
                 </header>
 
                 <div class="mobile-menu-backdrop" id="mobileMenuBackdrop"></div>
@@ -88,21 +99,18 @@
                         </div>
                         <div class="footer-actions" id="footerActions"></div>
                     </footer>
+                    <div class="rules-overlay" id="rulesOverlay" aria-hidden="true">
+                        <div class="rules-card" role="dialog" aria-labelledby="rulesTitle">
+                            <span class="rules-kicker">HOW TO PLAY</span>
+                            <h2 id="rulesTitle">规则说明</h2>
+                            <p id="rulesBody"></p>
+                            <button class="rules-start" id="rulesStart" type="button">开始游戏</button>
+                        </div>
+                    </div>
                 </section>
             </div>
 
             <div class="toast" id="toast" role="status" aria-live="polite"></div>
-            <div class="rules-overlay" id="rulesOverlay" aria-hidden="true">
-                <div class="rules-card" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
-                    <span class="rules-kicker">HOW TO PLAY</span>
-                    <h2 id="rulesTitle">规则说明</h2>
-                    <p id="rulesBody"></p>
-                    <div class="rules-actions">
-                        <button class="rules-start" id="rulesStart" type="button">开始游戏</button>
-                        <button class="rules-never" id="rulesNever" type="button">不再提醒</button>
-                    </div>
-                </div>
-            </div>
             <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
             <div class="result-overlay" id="resultOverlay" aria-hidden="true">
                 <div class="result-card" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
@@ -135,7 +143,6 @@
             <div class="mobile-footer-logo" aria-hidden="true"><img :src="asset(`ui/logo.svg`)" alt="" /></div>
             <canvas class="bg-particles" id="bgParticles" aria-hidden="true"></canvas>
         </main>
-        <CommonFooter v-if="!isMobile" />
     </div>
 </template>
 
@@ -163,7 +170,7 @@ function decodeJwtPayload(token) {
 }
 
 // dev-only：本地联调时用 URL 参数一键写入登录态（仅 development 生效）
-// 用法：/event/birthday?game=4&__token=<JWT>&avatar=<头像URL>#/7
+// 用法：/event/birthday?__token=<JWT>&avatar=<头像URL>#/7?tab=4
 function applyDevLogin() {
     if (process.env.NODE_ENV !== "development") return;
     try {
@@ -273,7 +280,12 @@ export default {
         this.refreshUser();
     },
     mounted() {
-        initGames();
+        this.switchGame = initGames(Number(this.$route.query.tab), (tab) => {
+            this.$router.replace({ query: { ...this.$route.query, tab } });
+        });
+    },
+    beforeRouteUpdate(to, from) {
+        if (to.query.tab !== from.query.tab) this.switchGame(Number(to.query.tab));
     },
     beforeUnmount() {
         destroyGames();

@@ -2,6 +2,13 @@
 @journal-gradient: linear-gradient(110deg, #c39d23, #967000);
 @journal-serif: "Songti SC", "STSong", "Noto Serif CJK SC", "SimSun", serif;
 
+// 抽屉挂载在 body 下，使用通用组件提供的主题变量。
+.c-app-select-drawer {
+    --app-select-accent: @journal-gold;
+    --app-select-selected-bg: #fff9e8;
+    --app-select-selected-text: #816303;
+}
+
 .journal-rule() {
     border-bottom: 1px solid #d8d6d1;
     background: linear-gradient(#d5af39, #d5af39) left bottom / 64px 1px no-repeat,
@@ -78,7 +85,7 @@
     position: relative;
     padding: 14px 12px 11px;
     h1 {
-        font: bold 22px/1.35 @journal-serif;
+        font: bold 22px/1.35 "outfit-Regular", @journal-serif;
         letter-spacing: 3px;
     }
     p {
@@ -89,7 +96,7 @@
     &.masthead {
         padding-top: 8px;
         h1 {
-            font: bold 36px/1.5 Georgia, @journal-serif;
+            font: bold 36px/1.5 "outfit-Regular", sans-serif;
         }
         small {
             font: normal 15px @journal-serif;
@@ -123,6 +130,7 @@
         height: 44px;
         display: inline-flex;
         align-items: center;
+        cursor: pointer;
         span {
             display: flex;
             align-items: center;
@@ -137,18 +145,6 @@
             width: 14px;
             margin-left: 3px;
             filter: brightness(0) invert(1);
-        }
-        select {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            font-size: 16px;
-            opacity: 0;
-            cursor: pointer;
-        }
-        &:focus-within span {
-            outline: 2px solid #715300;
         }
     }
 }

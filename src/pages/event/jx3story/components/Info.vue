@@ -3,14 +3,27 @@
         <div class="m-info-content" v-if="content">
             <h1 class="u-title">{{ data.year }}年茶馆风月录</h1>
             <div class="m-info" v-html="content"></div>
-        </div> 
+        </div>
         <div class="u-null" v-else-if="!loading">
-            <img :src="data.nullImg" />
+            <img :src="data.nullImg" alt="页面尚未开放，敬请期待" />
         </div>
     </div>
 </template>
 <script>
 import { getEventAc } from "@/service/event/jx3story";
+
+function prepareContent(html) {
+    if (!html) return "";
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    // Mobile body text is 12px, while headings and decorative elements keep their CMS typography.
+    template.content.querySelectorAll("h1, h2, h3, h4, h5, h6, [aria-hidden='true']").forEach((block) => {
+        block.classList.add("u-story-keep-size");
+        block.querySelectorAll("*").forEach((child) => child.classList.add("u-story-keep-size"));
+    });
+    return template.innerHTML;
+}
+
 export default {
     name: "jx3storyInfo",
     props: {
@@ -44,7 +57,7 @@ export default {
             this.loading = true;
             getEventAc(id)
                 .then((post) => {
-                    this.content = post;
+                    this.content = prepareContent(post);
                 })
                 .finally(() => {
                     this.loading = false;
