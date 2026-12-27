@@ -18,7 +18,7 @@
                     <div class="brand">
                         <a class="brand-home" :href="root" aria-label="魔盒七周年，返回剑网3魔盒首页">
                             <img class="brand-logo" :src="asset(`ui/logo.svg`)" alt="" />
-                            <span>魔盒<em>七</em>周年</span>
+                            <img class="brand-title" :src="asset(`7th_title.svg`)" alt="" />
                         </a>
                         <router-link class="brand-history" :to="{ name: 'birthday5' }">往年回顾 · 五周年</router-link>
                     </div>
@@ -27,6 +27,13 @@
                     </div>
                     <div class="mobile-game-title" id="mobileGameTitle">打本梆梆锤</div>
                     <button class="mobile-switch-btn" id="mobileSwitchBtn" type="button" aria-expanded="false" aria-controls="birthday7-menu">切换游戏</button>
+                    <button class="music-btn" id="musicBtn" type="button" aria-label="关闭背景音乐" aria-pressed="true">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path class="icon-speaker" d="M4 9.5v5h3.5l4.5 3.8V5.7L7.5 9.5H4z" />
+                            <path class="icon-wave" d="M15.8 8.8a4.5 4.5 0 0 1 0 6.4M18.4 6.4a8 8 0 0 1 0 11.2" />
+                            <path class="icon-slash" d="M4 4l16 16" />
+                        </svg>
+                    </button>
                 </header>
 
                 <div class="mobile-menu-backdrop" id="mobileMenuBackdrop"></div>
@@ -136,7 +143,6 @@
             <div class="mobile-footer-logo" aria-hidden="true"><img :src="asset(`ui/logo.svg`)" alt="" /></div>
             <canvas class="bg-particles" id="bgParticles" aria-hidden="true"></canvas>
         </main>
-        <CommonFooter v-if="!isMobile" />
     </div>
 </template>
 

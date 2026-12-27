@@ -79,19 +79,47 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
   pageBgm.volume = .01;
   pageBgm.addEventListener("loadedmetadata", function(){ pageBgm.volume = .01; });
   pageBgm.addEventListener("playing", function(){ pageBgm.volume = .01; });
+  var musicBtn = $("#musicBtn");
   var pageBgmStarted = false;
+  var bgmMuted = false;
+  try{ bgmMuted = localStorage.getItem("jx3_anniversary_bgm_muted") === "1"; }catch(e){}
+  function syncMusicBtn(){
+    if(!musicBtn) return;
+    var muted = bgmMuted || pageBgm.paused;
+    musicBtn.classList.toggle("is-muted", muted);
+    musicBtn.setAttribute("aria-pressed", muted ? "false" : "true");
+    musicBtn.setAttribute("aria-label", muted ? "开启背景音乐" : "关闭背景音乐");
+  }
   function startPageBgm(){
-    if(pageBgmStarted) return;
+    if(bgmMuted){ syncMusicBtn(); return; }
+    if(!pageBgm.paused){ pageBgmStarted=true; syncMusicBtn(); return; }
     try{
       var p=pageBgm.play();
-      if(p && p.then){ p.then(function(){ pageBgmStarted=true; }, function(){}); }
-      else { pageBgmStarted=true; }
+      if(p && p.then){ p.then(function(){ pageBgmStarted=true; syncMusicBtn(); }, function(){ syncMusicBtn(); }); }
+      else { pageBgmStarted=true; syncMusicBtn(); }
     }catch(e){}
   }
+  function startPageBgmFromGesture(e){
+    if(e && e.target && e.target.closest && e.target.closest("#musicBtn")) return;
+    startPageBgm();
+  }
+  function togglePageBgm(){
+    if(pageBgm.paused){
+      bgmMuted=false; pageBgmStarted=false; startPageBgm();
+    }else{
+      bgmMuted=true; pageBgmStarted=true; try{ pageBgm.pause(); }catch(e){}
+    }
+    try{ localStorage.setItem("jx3_anniversary_bgm_muted", bgmMuted ? "1" : "0"); }catch(e){}
+    syncMusicBtn();
+  }
+  pageBgm.addEventListener("play", syncMusicBtn);
+  pageBgm.addEventListener("pause", syncMusicBtn);
+  if(musicBtn) musicBtn.addEventListener("click", togglePageBgm);
   startPageBgm();
-  document.addEventListener("pointerdown", startPageBgm, {once:true});
-  document.addEventListener("keydown", startPageBgm, {once:true});
-  document.addEventListener("touchstart", startPageBgm, {once:true, passive:true});
+  syncMusicBtn();
+  document.addEventListener("pointerdown", startPageBgmFromGesture, {once:true});
+  document.addEventListener("keydown", startPageBgmFromGesture, {once:true});
+  document.addEventListener("touchstart", startPageBgmFromGesture, {once:true, passive:true});
 
   var ICONS = {
     reset: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>',
@@ -449,15 +477,21 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
   /* ============================================================
      game 1 · 打本梆梆锤
   ============================================================ */
-  // CDN 上可用的 NPC 素材是确定的（villain 1-3 / friendly 1 / planner 1），
+  // CDN 上可用的 NPC 素材是确定的（villain 1-5 / friendly 1-3 / planner 1），
   // 不再像本地版那样探测 270 个候选地址，直接写死静态池，避免大量 404。
   var npcAssetPools = {
     villain:[
       CDN + "npc/villain-1.webp",
       CDN + "npc/villain-2.webp",
-      CDN + "npc/villain-3.webp"
+      CDN + "npc/villain-3.webp",
+      CDN + "npc/villain-4.webp",
+      CDN + "npc/villain-5.webp"
     ],
-    friendly:[CDN + "npc/friendly-1.webp"],
+    friendly:[
+      CDN + "npc/friendly-1.webp",
+      CDN + "npc/friendly-2.webp",
+      CDN + "npc/friendly-3.webp"
+    ],
     planner:[CDN + "npc/planner-1.webp"]
   };
   function pickNpc(kind){
@@ -1919,9 +1953,10 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     resultVersion++;
     if (controller && controller.stop) controller.stop();
     controller = null;
-    document.removeEventListener("pointerdown", startPageBgm);
-    document.removeEventListener("keydown", startPageBgm);
-    document.removeEventListener("touchstart", startPageBgm);
+    document.removeEventListener("pointerdown", startPageBgmFromGesture);
+    document.removeEventListener("keydown", startPageBgmFromGesture);
+    document.removeEventListener("touchstart", startPageBgmFromGesture);
+    if(musicBtn) musicBtn.removeEventListener("click", togglePageBgm);
     document.removeEventListener("click", onDocClickCapture, true);
     if (cleanupParticles) cleanupParticles();
     var ghost = $(".drag-ghost");
