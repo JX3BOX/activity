@@ -252,6 +252,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
   var rewardEls = $$(".reward-claim");
   var rewardLabels = {1:"7周年勋章",2:"7周年称号",3:"7周年头像框",4:"7周年主题装扮"};
   var claimedRewards = {};
+  var rewardOwner = User.getInfo()?.uid;
   var resultVersion = 0;
   var claiming = false;
   const ensureCard = createCardClaim();
@@ -350,6 +351,13 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       setMenuOpen(!root.classList.contains("mobile-menu-open"));
     });
   }
+  function syncRewardOwner() {
+    const uid = User.getInfo()?.uid;
+    if (uid === rewardOwner) return;
+    rewardOwner = uid;
+    claimedRewards = {};
+    renderRewards();
+  }
   function renderRewards(){
     rewardEls.forEach(function(el){
       var n = Number(el.dataset.reward);
@@ -361,17 +369,24 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
       el.setAttribute("aria-label", claimLabel + "第" + n + "项七周年奖励");
     });
   }
-  // 整套奖励只发一次，四个按钮记录本次游玩中已经揭晓的礼物。
+  // 贺卡的积分流水不能证明装扮到账，只揭晓已确认拥有的奖励。
   async function revealRewards(ids) {
-    const message = await ensureCard();
+    const { message, owned, warning } = await ensureCard();
     if (message) return { message, revealed: [] };
-    const revealed = ids.filter((id) => !claimedRewards[id]);
+    const revealed = ids.filter((id) => owned[id] && !claimedRewards[id]);
     for (const id of revealed) claimedRewards[id] = true;
     renderRewards();
-    return { revealed };
+    const missing = ids.filter((id) => !owned[id]);
+    if (missing.length) {
+      const names = missing.map((id) => rewardLabels[id].replace("7周年", "")).join("、");
+      const reason = missing.some((id) => owned[id] == null) ? "暂无法核实" : "尚未全部到账";
+      return { revealed, message: names + reason + "，请稍后重试" };
+    }
+    return { revealed, message: warning };
   }
 
   async function showResultReward(reward, rewardText) {
+    syncRewardOwner();
     const version = ++resultVersion;
     resultReward.style.display = claimedRewards[reward] ? "none" : "";
     if (claimedRewards[reward]) return;
@@ -434,6 +449,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     function claimSingle(event){
       event.preventDefault();
       event.stopPropagation();
+      syncRewardOwner();
       var n = Number(el.dataset.reward);
       if(claimedRewards[n]){ toast("这项奖励已经领取过啦"); return; }
       openClaim([n]);
@@ -447,6 +463,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     });
   });
   claimBtn.addEventListener("click", function(){
+    syncRewardOwner();
     var unclaimed = [1,2,3,4].filter(function(n){ return !claimedRewards[n]; });
     if(!unclaimed.length){ toast("四款游戏的奖励已经全部领取啦"); return; }
     openClaim(unclaimed);
@@ -467,6 +484,7 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     closeOverlay.setAttribute("aria-hidden","true");
   });
   closeConfirm.addEventListener("click", function(){
+    syncRewardOwner();
     if (returnOnly) {
       window.location.href = "https://www.jx3box.com";
       return;

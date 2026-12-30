@@ -1,15 +1,26 @@
 import User from "@jx3box/jx3box-common/js/user";
-import { getBirthdayCardHistory, getFestivalSettings, triggerBirthdayCard } from "@/service/event/birthday";
+import {
+    getBirthdayCardHistory,
+    getFestivalSettings,
+    triggerBirthdayCard,
+    getBirthdayMedals,
+    getBirthdayHonors,
+    getBirthdayDecorations,
+} from "@/service/event/birthday";
 
 // 对应 UC 的节日贺卡 36。首页切换到其他节日后，乐园不能触发其他贺卡。
 const cardId = 36;
+const key = "jx3box-birthday-7";
+const honorId = 52;
+const themeParts = ["atcard", "homebg", "sidebar", "calendar", "comment"];
 const unknown = "暂时无法确认贺卡领取情况，请稍后重试";
 const noReward = "本次未获得贺卡奖励";
 
 async function findReceipt() {
     const { data } = await getBirthdayCardHistory();
+    if (data.code !== 0) throw new Error(unknown);
     const records = data.data?.list;
-    if (records == null && data.code === 0) return null;
+    if (records == null) return null;
     if (!Array.isArray(records)) throw new Error(unknown);
     return records.find((item) => Number(item.event_id) === cardId && Number(item.trigger_status) === 1);
 }
@@ -17,13 +28,13 @@ async function findReceipt() {
 async function claimCard() {
     // 首页在创建 iframe 前已发奖，查看收藏后再进乐园也只需要核对流水。
     const record = await findReceipt();
-    if (record) return record.event_reward_count > 0 ? "" : noReward;
+    if (record) return record.event_reward_count > 0 ? {} : { message: noReward };
 
     // 直接进入乐园的用户，首次领奖或游戏结算时才需要触发同一张贺卡。
     const { data } = await getFestivalSettings();
     const config = Object.fromEntries(data.data.map(({ key, val }) => [key, Number(val)]));
     const enabled = config.festival_enable || (config.festival_test && User.isSuperAdmin());
-    if (!enabled || config.festival_id !== cardId) return "七周年贺卡暂未开放领取";
+    if (!enabled || config.festival_id !== cardId) return { message: "七周年贺卡暂未开放领取" };
 
     let response;
     try {
@@ -31,32 +42,67 @@ async function claimCard() {
     } catch (error) {
         const failure = error?.response?.data || error?.data;
         // 首页或其他标签页可能已在查询和触发之间完成发放。超时后同样先核对流水。
-        if (failure?.code && Number(failure.code) !== 60004) return failure.msg || unknown;
+        if (failure?.code && Number(failure.code) !== 60004) return { message: failure.msg || unknown };
         const receipt = await findReceipt();
-        return receipt?.event_reward_count > 0 ? "" : unknown;
+        return receipt?.event_reward_count > 0 ? {} : { message: unknown };
     }
-    const { data: reward, msg } = response.data;
-    if (!reward) return unknown;
-    if (reward.reason || !(reward.points > 0 || reward.boxcoin > 0)) return noReward;
-    if (msg && !/^success$/i.test(msg)) return "部分贺卡奖励发放异常，请在个人中心核对";
-    return "";
+    const { data: reward } = response.data;
+    if (response.data.code !== 0 || !reward) return { message: unknown };
+    if (reward.reason || !(reward.points > 0 || reward.boxcoin > 0)) return { message: noReward };
+    return reward.goods_pending ? { warning: "部分贺卡商品尚未到账，请联系管理员补发" } : {};
 }
 
-// 同一账号的结算、单领和一键领取共享一次请求。失败后允许重新核对。
+async function readList(request) {
+    try {
+        const { data } = await request();
+        const rows = data.data?.list ?? data.data;
+        if (data.code === 0 && Array.isArray(rows)) return rows;
+    } catch {
+        // 资产接口彼此独立，单项查询失败不能覆盖其他已确认到账的奖励。
+    }
+    return null;
+}
+
+async function checkOwnership() {
+    const [medals, honors, decorations] = await Promise.all([
+        readList(getBirthdayMedals),
+        readList(getBirthdayHonors),
+        readList(() => getBirthdayDecorations(key)),
+    ]);
+    const parts = new Set(decorations?.filter((row) => row.val === key).map((row) => row.type));
+    return {
+        1: medals?.some((row) => row.medal === key),
+        2: honors?.some((row) => Number(row.honor_id) === honorId),
+        3: decorations && parts.has("avatar"),
+        4: decorations && themeParts.every((part) => parts.has(part)),
+    };
+}
+
+// 同一次结算和点击共用请求。流水成功后只复查资产，不重复触发贺卡。
 export function createCardClaim() {
     let pending;
     let owner;
+    let received = false;
     return function ensureCard() {
         const uid = User.getInfo()?.uid;
-        if (!uid) return Promise.resolve("请登录后领取");
+        if (!uid) return Promise.resolve({ message: "请登录后领取" });
         if (pending && owner === uid) return pending;
+        if (uid !== owner) received = false;
         owner = uid;
-        pending = claimCard()
-            .catch(() => unknown)
-            .then((message) => {
-                if (message && owner === uid) pending = null;
-                return message;
+        const current = () => pending === request && User.getInfo()?.uid === uid;
+        const request = (received ? Promise.resolve({}) : claimCard())
+            .then(async ({ message, warning }) => {
+                if (!current()) return { message: unknown };
+                if (message) return { message };
+                received = true;
+                const owned = await checkOwnership();
+                return current() ? { owned, warning } : { message: unknown };
+            })
+            .catch(() => ({ message: unknown }))
+            .finally(() => {
+                if (pending === request) pending = null;
             });
+        pending = request;
         return pending;
     };
 }

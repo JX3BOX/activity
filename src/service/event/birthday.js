@@ -27,6 +27,19 @@ export function triggerBirthdayCard(id) {
     return $pay({ mute: true }).get(`/api/event/${id}/trigger`);
 }
 
+// 查个人中心实际资产，/medal/check 和 /decoration/check 只查旧活动的领取记录。
+export function getBirthdayMedals() {
+    return $cms({ mute: true }).get("/api/cms/user/medal");
+}
+
+export function getBirthdayHonors() {
+    return $cms({ mute: true }).get("/api/cms/user/honor", { params: { _no_page: 1 } });
+}
+
+export function getBirthdayDecorations(val) {
+    return $cms({ mute: true }).get("/api/cms/user/decoration", { params: { val } });
+}
+
 // 检查用户是否拥有某装扮
 function decorationCheck(params, options) {
     return $cms(options).get("/api/cms/user/decoration/check", {
