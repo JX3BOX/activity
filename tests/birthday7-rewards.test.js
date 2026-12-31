@@ -93,3 +93,54 @@ test("首页抢先完成后按流水核对，未中奖或活动切换时不显�
     assert.match((await other.claim()).message, /未开放/);
     assert.equal(other.calls.trigger, 0);
 });
+
+test("提前中奖已有勋章，正常领取补齐称号，连续点击不重发积分或称号", async () => {
+    let issued = false;
+    let attempts = 0;
+    const { claim, calls } = setup({
+        getBirthdayHonors: () => reply(issued ? [{ honor_id: 52 }] : [{ honor_id: 35 }]),
+        claimBirthdayBadges: (id) => {
+            assert.equal(id, 36);
+            attempts++;
+            issued = true;
+            return reply({ issued_count: 1 });
+        },
+    });
+    const first = claim();
+    assert.equal(claim(), first);
+    assert.deepEqual({ ...(await first).owned }, { 1: true, 2: true, 3: true, 4: true });
+    assert.equal((await claim()).owned[2], true);
+    assert.equal(attempts, 1);
+    assert.deepEqual(calls, { history: 1, trigger: 0 });
+});
+
+test("补领后实际仍缺勋章不能标记成功，下一次可以重试，超时后按真实记录确认", async () => {
+    let attempts = 0;
+    const { claim, calls } = setup({
+        getBirthdayMedals: () => reply(attempts === 2 ? [{ medal: key }] : []),
+        claimBirthdayBadges: async () => {
+            attempts++;
+            if (attempts === 2) throw new Error("timeout");
+            return reply({ issued_count: 0 });
+        },
+    });
+    assert.equal((await claim()).owned[1], false);
+    assert.equal((await claim()).owned[1], true);
+    assert.equal(attempts, 2);
+    assert.equal(calls.trigger, 0);
+});
+
+test("称号查询失败和查询中切换账号均不发起补领", async () => {
+    let attempts = 0;
+    const { claim, service, profile } = setup({
+        getBirthdayHonors: () => Promise.reject(new Error("timeout")),
+        claimBirthdayBadges: () => attempts++,
+    });
+    assert.equal((await claim()).owned[2], undefined);
+    service.getBirthdayHonors = () => {
+        profile.uid++;
+        return reply([]);
+    };
+    assert.match((await claim()).message, /无法确认/);
+    assert.equal(attempts, 0);
+});

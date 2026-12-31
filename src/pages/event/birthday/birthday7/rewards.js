@@ -3,6 +3,7 @@ import {
     getBirthdayCardHistory,
     getFestivalSettings,
     triggerBirthdayCard,
+    claimBirthdayBadges,
     getBirthdayMedals,
     getBirthdayHonors,
     getBirthdayDecorations,
@@ -63,16 +64,33 @@ async function readList(request) {
     return null;
 }
 
-async function checkOwnership() {
-    const [medals, honors, decorations] = await Promise.all([
-        readList(getBirthdayMedals),
-        readList(getBirthdayHonors),
-        readList(() => getBirthdayDecorations(key)),
-    ]);
-    const parts = new Set(decorations?.filter((row) => row.val === key).map((row) => row.type));
+async function readBadges() {
+    const [medals, honors] = await Promise.all([readList(getBirthdayMedals), readList(getBirthdayHonors)]);
     return {
         1: medals?.some((row) => row.medal === key),
         2: honors?.some((row) => Number(row.honor_id) === honorId),
+    };
+}
+
+async function checkOwnership(current) {
+    const [badges, decorations] = await Promise.all([readBadges(), readList(() => getBirthdayDecorations(key))]);
+    // 中奖后可能才追加了称号或勋章。只有查到明确缺项才补领，接口超时也要复查实际持有。
+    if (current() && (badges[1] === false || badges[2] === false)) {
+        try {
+            await claimBirthdayBadges(cardId);
+        } catch {
+            // 补领可能已提交，最终以个人中心记录为准。
+        }
+        if (current()) {
+            const latest = await readBadges();
+            for (const id of [1, 2]) {
+                if (badges[id] !== true) badges[id] = latest[id];
+            }
+        }
+    }
+    const parts = new Set(decorations?.filter((row) => row.val === key).map((row) => row.type));
+    return {
+        ...badges,
         3: decorations && parts.has("avatar"),
         4: decorations && themeParts.every((part) => parts.has(part)),
     };
@@ -95,7 +113,7 @@ export function createCardClaim() {
                 if (!current()) return { message: unknown };
                 if (message) return { message };
                 received = true;
-                const owned = await checkOwnership();
+                const owned = await checkOwnership(current);
                 return current() ? { owned, warning } : { message: unknown };
             })
             .catch(() => ({ message: unknown }))

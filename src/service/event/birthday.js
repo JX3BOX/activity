@@ -27,6 +27,11 @@ export function triggerBirthdayCard(id) {
     return $pay({ mute: true }).get(`/api/event/${id}/trigger`);
 }
 
+// 只核对登录用户的既有中奖流水，不重新抽奖或结算积分。
+export function claimBirthdayBadges(id) {
+    return $pay({ mute: true }).post(`/api/event/${id}/claim-badges`);
+}
+
 // 查个人中心实际资产，/medal/check 和 /decoration/check 只查旧活动的领取记录。
 export function getBirthdayMedals() {
     return $cms({ mute: true }).get("/api/cms/user/medal");

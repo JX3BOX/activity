@@ -379,8 +379,8 @@ var MINE_SKILL_SOUNDS=["https://data.jx3box.com/audio/std/data/wwiseaudio/genera
     const missing = ids.filter((id) => !owned[id]);
     if (missing.length) {
       const names = missing.map((id) => rewardLabels[id].replace("7周年", "")).join("、");
-      const reason = missing.some((id) => owned[id] == null) ? "暂无法核实" : "尚未全部到账";
-      return { revealed, message: names + reason + "，请稍后重试" };
+      if (missing.some((id) => owned[id] == null)) return { revealed, message: names + "暂无法核实，请稍后重试" };
+      return { revealed, message: names + "尚未到账，请联系管理员核对贺卡补发" };
     }
     return { revealed, message: warning };
   }
