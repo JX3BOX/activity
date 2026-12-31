@@ -1,6 +1,6 @@
 <template>
-    <main v-if="mobile" class="m-bigbang-mobile" :style="year && { backgroundImage: `url(${getYearImgUrl('bg.jpg')})` }">
-        <MobileHeader v-if="year" :year="year" :years="mobileYears" :tip="tip" @change="onChange" />
+    <main v-if="mobile" class="m-bigbang-mobile" :style="{ backgroundImage: `url(${getYearImgUrl('bg.jpg')})` }">
+        <MobileHeader :year="year" :years="mobileYears" :tip="tip" @change="onChange" />
         <div v-if="loading" class="m-bigbang-status" role="status">加载中…</div>
         <button v-else-if="failed" type="button" class="m-bigbang-status" @click="retry">加载失败，点击重试</button>
         <ol v-else-if="eventList.length" class="m-bigbang-list">
@@ -103,7 +103,7 @@
 
         <!-- 左下角 -->
         <div class="events-page__slogan" :class="{ visible: isInMainContent }">
-            <img :src="getYearImgUrl('slogan.png')" class="bigbang-title" alt="剑三年度大事件2024" />
+            <img :src="getYearImgUrl('slogan.png')" class="bigbang-title" :alt="`剑三年度大事件${year}`" />
             <el-dropdown trigger="click" placement="bottom-start" @command="onChange">
                 <span class="u-change"></span>
                 <template #dropdown>
@@ -149,10 +149,7 @@ export default {
         },
         year() {
             const year = this.$route.query.year;
-            if (typeof year === "string" && /^\d{4}$/.test(year)) return year;
-            if (!this.mobile) return "2025";
-            // 等菜单确定最新年份，避免提前下载往年大图。
-            return this.list ? this.mobileYears[0] || "2025" : "";
+            return typeof year === "string" && /^\d{4}$/.test(year) ? year : "2026";
         },
         event_id() {
             return this.list?.find((item) => item.year === this.year)?.event_id || "";
